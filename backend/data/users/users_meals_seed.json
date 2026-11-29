@@ -1,0 +1,37 @@
+[
+  {
+    "user_name": "Test User",
+    "recipe_name": "Klasyczne naleśniki z jabłkami",
+    "quantity": 1,
+    "days_ago": 0
+  },
+  {
+    "user_name": "Test User",
+    "recipe_name": "Koktajl mleczno-bananowy z truskawkami",
+    "quantity": 0.5,
+    "days_ago": 0
+  },
+  {
+    "user_name": "Test User",
+    "recipe_name": "Pieczone pałki z kurczaka z brokułem i papryką",
+    "quantity": 1.5,
+    "days_ago": 1
+  },
+  {
+    "user_name": "Test User",
+    "recipe_name": "Sałatka warzywna z ogórkiem, pomidorem, papryką i kukurydzą",
+    "quantity": 0.75,
+    "days_ago": 1
+  },
+  {
+    "user_name": "Test User",
+    "recipe_name": "Krem z kalafiora i brokuła na mleku",
+    "days_ago": 3
+  },
+  {
+    "user_name": "Test User",
+    "recipe_name": "Placuszki bananowe na mleku i mące",
+    "quantity": 2,
+    "days_ago": 7
+  }
+]

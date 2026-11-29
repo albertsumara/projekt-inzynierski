@@ -12,3 +12,7 @@ class UserNotFoundError(UserDbError):
 
 class UsersProductNotFoundError(UserDbError):
     """Raised when a user's product with the given ID does not exist."""
+
+
+class UsersMealNotFoundError(UserDbError):
+    """Raised when a user's product with the given ID does not exist."""

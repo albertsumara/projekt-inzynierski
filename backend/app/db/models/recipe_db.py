@@ -32,6 +32,8 @@ class RecipeDb(Base):
         back_populates="recipe",
         cascade="all, delete-orphan",
     )
+    users_meals: Mapped[List["UsersMealsDb"]] = relationship(back_populates="recipe")
 
 
 from .recipes_products_db import RecipesProductsDb
+from .users_meals_db import UsersMealsDb

@@ -3,6 +3,7 @@ from enum import Enum
 from pydantic import BaseModel, Field
 
 from app.schemas.filter import NumberFilter
+from app.schemas.measurement import MeasurementUnit
 from app.schemas.sort import SortOrder
 
 
@@ -17,7 +18,7 @@ class RecipesProduct(BaseModel):
     product_name: str
     quantity_measurement: float
     quantity: int
-    measurement: str
+    measurement: MeasurementUnit
 
 
 class Recipe(BaseModel):
@@ -57,6 +58,7 @@ class RecipeNutrition(BaseModel):
 class RecipeResponse(BaseModel):
     recipe: Recipe
     recipe_nutrition: RecipeNutrition
+    owned_product_ids: list[int] | None = None
 
 
 class RecipeSortField(str, Enum):
@@ -69,6 +71,7 @@ class RecipeSortField(str, Enum):
     CARBS = "carbs"
     FAT = "fat"
     TOTAL_WEIGHT = "total_weight"
+    OWNED_PRODUCTS_COUNT = "owned_products_count"
 
 
 class RecipeSort(BaseModel):
@@ -93,6 +96,7 @@ class RecipeFilters(BaseModel):
 
 
 class ListRecipesRequest(BaseModel):
+    user_id: int | None = None
     filters: RecipeFilters | None = None
     sort: RecipeSort | None = None
 

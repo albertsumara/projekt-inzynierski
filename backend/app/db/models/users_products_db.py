@@ -1,8 +1,7 @@
 from datetime import datetime
 from decimal import Decimal
-from typing import Optional
 
-from sqlalchemy import DateTime, ForeignKey, Integer, Numeric
+from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Integer, Numeric
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy.sql import func
 
@@ -11,6 +10,16 @@ from .base_db import Base
 
 class UsersProductsDb(Base):
     __tablename__ = "users_products"
+    __table_args__ = (
+        CheckConstraint(
+            "quantity_measurement > 0",
+            name="users_products_quantity_measurement_positive",
+        ),
+        CheckConstraint(
+            "total_measurement >= 0",
+            name="users_products_total_measurement_not_negative",
+        ),
+    )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
     user_id: Mapped[int] = mapped_column(
@@ -19,11 +28,9 @@ class UsersProductsDb(Base):
     product_id: Mapped[int] = mapped_column(
         "id_product", Integer, ForeignKey("products.id"), nullable=False
     )
-    quantity: Mapped[int] = mapped_column(
-        Integer, nullable=False, default=1, server_default="1"
-    )
-    quantity_measurement: Mapped[Optional[Decimal]] = mapped_column(
-        Numeric(10, 2), nullable=True
+    total_measurement: Mapped[Decimal] = mapped_column(Numeric(12, 2), nullable=False)
+    quantity_measurement: Mapped[Decimal] = mapped_column(
+        Numeric(10, 2), nullable=False
     )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now()

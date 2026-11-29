@@ -1,0 +1,141 @@
+# Product API
+
+The product catalog: every product the app knows about, with its nutrition values and shelf life. Products in a user's fridge and in recipes always point to a product from this catalog by `product_id`.
+
+General conventions (filters, sorting, errors) are in [README.md](README.md).
+
+| Method | Path | Purpose |
+|---|---|---|
+| `POST` | `/product/recognize` | Recognize products in a photo |
+| `POST` | `/products` | List products with filters and sorting |
+| `GET` | `/product/{product_id}` | Get a single product |
+| `POST` | `/product` | Add a product to the catalog |
+
+## The product object
+
+```json
+{
+  "id": 3,
+  "id_ml": 1000,
+  "name": "apple",
+  "measurement_type": "countable",
+  "ingredients": {
+    "calories": 52.0,
+    "protein": 0.26,
+    "carbs": 11.41,
+    "fat": 0.17,
+    "average_size": 182.0,
+    "shelf_life": 30
+  }
+}
+```
+
+| Field | Meaning |
+|---|---|
+| `id` | Product id. Use this everywhere else in the API (`product_id`). |
+| `id_ml` | Class id used by the image recognition model. Not needed by the frontend except for debugging. |
+| `measurement_type` | `countable`, `weight` or `volume`. Decides the unit: `pcs`, `g` or `ml`. |
+| `ingredients.calories` / `protein` / `carbs` / `fat` | Per 100 g / 100 ml. |
+| `ingredients.average_size` | Typical size in g / ml as the product is bought:<br>• **countable**: weight of one piece (apple 182 g, egg 60 g);<br>• **weight / volume**: typical store package (flour 1000 g, butter 200 g, milk 1000 ml).<br>Used as the piece / package size when the user adds the product to the fridge without giving one. |
+| `ingredients.shelf_life` | How many days the product stays fresh after it is added to the fridge. |
+
+## `POST /product/recognize`
+
+Sends a photo and returns the catalog products the model recognised on it.
+
+**Request:** `multipart/form-data` with the image in the field `file`.
+
+```js
+const form = new FormData();
+form.append("file", imageFile);
+const response = await fetch(`${API}/product/recognize`, { method: "POST", body: form });
+```
+
+**Response `200`:**
+
+```json
+{
+  "filename": "fridge.jpg",
+  "recognitions": [
+    { "id": 3, "name": "Apple", "confidence": 0.91 },
+    { "id": 8, "name": "Pear", "confidence": 0.47 }
+  ]
+}
+```
+
+- `id` is the catalog product id. Pass it as `product_id` when adding the product to the fridge.
+- `confidence` is between `0` and `1`.
+- If the file is not a valid image, the response is `400`.
+
+**Suggested UI:** show the recognised products as a checklist, sorted by `confidence` descending. Pre-select the ones above a threshold (e.g. `0.6`) and let the user untick mistakes and add missing products by hand (see `POST /products` below). Then add the accepted ones to the fridge with `POST /user/product`, one request per product.
+
+## `POST /products`
+
+Lists the catalog.
+
+**Request:**
+
+```json
+{
+  "filters": {
+    "calories": { "operator": "less", "value": 100 },
+    "shelf_life": { "operator": "more", "value": 7 }
+  },
+  "sort": { "field": "name", "order": "asc" }
+}
+```
+
+**Filters:**
+
+| Field | Type | Matches |
+|---|---|---|
+| `id` | int | exact product id |
+| `id_ml` | int | exact model class id |
+| `calories`, `protein`, `carbs`, `fat` | number filter | per-100 g values |
+| `average_size` | number filter | typical piece / package size |
+| `shelf_life` | number filter | shelf life in days |
+
+**Sort fields:** `name`, `calories`, `protein`, `carbs`, `fat`, `shelf_life`.
+
+**Response `200`:**
+
+```json
+{ "products": [ { "id": 3, "id_ml": 7, "name": "Apple", "measurement_type": "weight", "ingredients": { "...": "..." } } ] }
+```
+
+**Recommended default sort:** `{ "field": "name", "order": "asc" }`. An alphabetical list is the easiest to scan when the user picks a product by hand.
+
+There is no filter by name yet, so for a search box load the list once and filter it on the client.
+
+## `GET /product/{product_id}`
+
+Returns one product. The response has the same shape as the list, with one item, or an empty list if the id does not exist:
+
+```json
+{ "products": [ { "id": 3, "name": "Apple", "...": "..." } ] }
+```
+
+## `POST /product`
+
+Adds a product to the catalog. Mostly for admin and testing use. Regular users pick products from the existing catalog.
+
+**Request:**
+
+```json
+{
+  "product": {
+    "id_ml": 50,
+    "name": "Kiwi",
+    "measurement_type": "countable",
+    "ingredients": {
+      "calories": 61, "protein": 1.1, "carbs": 15, "fat": 0.5,
+      "average_size": 75, "shelf_life": 10
+    }
+  }
+}
+```
+
+- `measurement_type` is optional and defaults to `weight`.
+- `name` and `id_ml` must be unique.
+
+**Response `200`:** the created product object.

@@ -1,16 +1,20 @@
 import json
+from datetime import datetime, timedelta, timezone
+from decimal import Decimal
 
-from paths import USERS_PRODUCTS_SEED_PATH, USERS_SEED_PATH
+from paths import USERS_MEALS_SEED_PATH, USERS_PRODUCTS_SEED_PATH, USERS_SEED_PATH
 from sqlalchemy.orm import Session
 
+from app.db.models.recipe_db import RecipeDb
 from app.db.models.user_db import UserDb
+from app.db.models.users_meals_db import UsersMealsDb
 from app.db.models.users_products_db import UsersProductsDb
-from app.db.queries.product_queries import (
+from app.db.repositories.product_repository import (
     get_product_by_ml,
     get_product_ml_ids,
 )
 from app.mappers.user_mapper import UserMapper
-from app.schemas.user import User, UsersProductSeed
+from app.schemas.user import User, UsersMealSeed, UsersProductSeed
 
 
 def seed_users(db: Session) -> None:
@@ -19,6 +23,7 @@ def seed_users(db: Session) -> None:
         if seed_users_data:
             db.flush()
         _seed_users_products(db)
+        _seed_users_meals(db)
         db.commit()
     except Exception:
         db.rollback()
@@ -78,11 +83,64 @@ def _seed_users_products(db: Session) -> None:
         if already_seeded is not None:
             continue
 
+        unit_measurement = Decimal(
+            str(
+                seed.quantity_measurement
+                if seed.quantity_measurement is not None
+                else product.ingredients.average_size
+            )
+        )
         db.add(
             UsersProductsDb(
                 user_id=user_id,
                 product_id=product.id,
-                quantity=seed.quantity,
-                quantity_measurement=seed.quantity_measurement,
+                quantity_measurement=unit_measurement,
+                total_measurement=Decimal(seed.quantity) * unit_measurement,
             )
         )
+
+
+def _seed_users_meals(db: Session) -> None:
+    with USERS_MEALS_SEED_PATH.open("r", encoding="utf-8") as file:
+        users_meals_data = json.load(file)
+
+    users_by_name = {
+        name: user_id for name, user_id in db.query(UserDb.name, UserDb.id).all()
+    }
+    recipes_by_name = {
+        name: recipe_id
+        for name, recipe_id in db.query(RecipeDb.name, RecipeDb.id).all()
+    }
+    now = datetime.now(timezone.utc)
+
+    for meal_data in users_meals_data:
+        seed = UsersMealSeed.model_validate(meal_data)
+
+        if seed.user_name not in users_by_name:
+            raise ValueError(f"Seed user '{seed.user_name}' does not exist")
+
+        if seed.recipe_name not in recipes_by_name:
+            raise ValueError(f"Seed recipe '{seed.recipe_name}' does not exist")
+
+        user_id = users_by_name[seed.user_name]
+        recipe_id = recipes_by_name[seed.recipe_name]
+
+        already_seeded = (
+            db.query(UsersMealsDb)
+            .filter(
+                UsersMealsDb.user_id == user_id,
+                UsersMealsDb.recipe_id == recipe_id,
+            )
+            .first()
+        )
+        if already_seeded is not None:
+            continue
+
+        users_meal = UsersMealsDb(
+            user_id=user_id,
+            recipe_id=recipe_id,
+            created_at=now - timedelta(days=seed.days_ago),
+        )
+        if seed.quantity is not None:
+            users_meal.quantity = seed.quantity
+        db.add(users_meal)

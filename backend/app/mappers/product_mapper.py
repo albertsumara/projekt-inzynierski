@@ -1,16 +1,40 @@
 from app.db.models import IngredientsDb, ProductDb
+from app.db.queries.product_query import ProductQuery, ProductSortColumn
 from app.schemas.ingredients import Ingredients
 from app.schemas.product import (
     AddProductRequest,
+    ListProductsRequest,
     ListProductsResponse,
+    ProductFilters,
     ProductResponse,
     RecognizedProduct,
     RecognizeProductResponse,
+)
+from app.schemas.product import (
     Ingredients as IngredientsResponse,
 )
+from app.schemas.sort import SortOrder
 
 
 class ProductMapper:
+    @staticmethod
+    def to_product_query(request: ListProductsRequest) -> ProductQuery:
+        filters = request.filters or ProductFilters()
+        sort = request.sort
+
+        return ProductQuery(
+            id=filters.id,
+            id_ml=filters.id_ml,
+            calories=filters.calories,
+            protein=filters.protein,
+            carbs=filters.carbs,
+            fat=filters.fat,
+            average_size=filters.average_size,
+            shelf_life=filters.shelf_life,
+            sort_by=ProductSortColumn(sort.field.value) if sort else None,
+            sort_order=sort.order if sort else SortOrder.ASC,
+        )
+
     @staticmethod
     def to_product_response(data: ProductDb) -> ProductResponse:
         return ProductResponse(

@@ -9,12 +9,12 @@
     "user_name": "Test User",
     "id_ml": 1001,
     "quantity": 1,
-    "quantity_measurement": 25
+    "quantity_measurement": 200
   },
   {
     "user_name": "Test User",
     "id_ml": 1003,
-    "quantity": 2,
-    "quantity_measurement": 200
+    "quantity": 1,
+    "quantity_measurement": 1000
   }
 ]
