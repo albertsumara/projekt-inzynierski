@@ -8,9 +8,11 @@ from app.db.database import get_db
 from app.schemas.user import (
     AddMealToUserRequest,
     AddProductToUserRequest,
+    ListUsersMealsRequest,
     ListUsersMealsResponse,
     ListUsersProductsRequest,
     ListUsersProductsResponse,
+    RemoveUsersMealRequest,
     UsersMeal,
 )
 from app.services.interfaces.user_service_interface import UserServiceInterface
@@ -77,15 +79,22 @@ class UserRouter:
         self,
         users_meal_id: int,
         db: Annotated[Session, Depends(get_db)],
+        restore_products: bool = True,
     ):
-        return self.service.remove_users_meal(users_meal_id, db)
+        request = RemoveUsersMealRequest(
+            users_meal_id=users_meal_id,
+            restore_products=restore_products,
+        )
+        return self.service.remove_users_meal(request, db)
 
     def list_users_meals(
         self,
+        user_id: int,
         date: Date,
         db: Annotated[Session, Depends(get_db)],
     ):
-        return self.service.list_users_meals(date, db)
+        request = ListUsersMealsRequest(user_id=user_id, date=date)
+        return self.service.list_users_meals(request, db)
 
     def get_router(self) -> APIRouter:
         return self.router

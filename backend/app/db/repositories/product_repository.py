@@ -22,6 +22,15 @@ def add_product(db: Session, product: ProductDb) -> ProductDb:
         raise
 
 
+def get_product_by_id(db: Session, product_id: int) -> ProductDb | None:
+    query = (
+        select(ProductDb)
+        .options(joinedload(ProductDb.ingredients))
+        .where(ProductDb.id == product_id)
+    )
+    return db.execute(query).unique().scalar_one_or_none()
+
+
 def get_product_by_ml(db: Session, id_ml: int) -> ProductDb | None:
     query = select(ProductDb).where(ProductDb.id_ml == id_ml)
     return db.execute(query).scalar_one_or_none()

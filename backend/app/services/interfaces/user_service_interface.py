@@ -1,12 +1,13 @@
 from abc import ABC, abstractmethod
-from datetime import date
 
 from app.schemas.user import (
     AddMealToUserRequest,
     AddProductToUserRequest,
+    ListUsersMealsRequest,
     ListUsersMealsResponse,
     ListUsersProductsRequest,
     ListUsersProductsResponse,
+    RemoveUsersMealRequest,
 )
 from sqlalchemy.orm import Session
 
@@ -41,9 +42,13 @@ class UserServiceInterface(ABC):
         pass
 
     @abstractmethod
-    def remove_users_meal(self, users_meal_id: int, db: Session):
+    def remove_users_meal(self, request: RemoveUsersMealRequest, db: Session):
         pass
 
     @abstractmethod
-    def list_users_meals(self, day: date, db: Session) -> ListUsersMealsResponse:
+    def list_users_meals(
+        self,
+        request: ListUsersMealsRequest,
+        db: Session,
+    ) -> ListUsersMealsResponse:
         pass

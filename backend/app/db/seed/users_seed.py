@@ -1,5 +1,6 @@
 import json
 from datetime import datetime, timedelta, timezone
+from decimal import Decimal
 
 from paths import USERS_MEALS_SEED_PATH, USERS_PRODUCTS_SEED_PATH, USERS_SEED_PATH
 from sqlalchemy.orm import Session
@@ -82,12 +83,19 @@ def _seed_users_products(db: Session) -> None:
         if already_seeded is not None:
             continue
 
+        unit_measurement = Decimal(
+            str(
+                seed.quantity_measurement
+                if seed.quantity_measurement is not None
+                else product.ingredients.average_size
+            )
+        )
         db.add(
             UsersProductsDb(
                 user_id=user_id,
                 product_id=product.id,
-                quantity=seed.quantity,
-                quantity_measurement=seed.quantity_measurement,
+                quantity_measurement=unit_measurement,
+                total_measurement=Decimal(seed.quantity) * unit_measurement,
             )
         )
 
@@ -96,24 +104,32 @@ def _seed_users_meals(db: Session) -> None:
     with USERS_MEALS_SEED_PATH.open("r", encoding="utf-8") as file:
         users_meals_data = json.load(file)
 
-    existing_user_ids = {user_id for (user_id,) in db.query(UserDb.id).all()}
-    existing_recipe_ids = {recipe_id for (recipe_id,) in db.query(RecipeDb.id).all()}
+    users_by_name = {
+        name: user_id for name, user_id in db.query(UserDb.name, UserDb.id).all()
+    }
+    recipes_by_name = {
+        name: recipe_id
+        for name, recipe_id in db.query(RecipeDb.name, RecipeDb.id).all()
+    }
     now = datetime.now(timezone.utc)
 
     for meal_data in users_meals_data:
         seed = UsersMealSeed.model_validate(meal_data)
 
-        if seed.user_id not in existing_user_ids:
-            raise ValueError(f"Seed user id={seed.user_id} does not exist")
+        if seed.user_name not in users_by_name:
+            raise ValueError(f"Seed user '{seed.user_name}' does not exist")
 
-        if seed.recipe_id not in existing_recipe_ids:
-            raise ValueError(f"Seed recipe id={seed.recipe_id} does not exist")
+        if seed.recipe_name not in recipes_by_name:
+            raise ValueError(f"Seed recipe '{seed.recipe_name}' does not exist")
+
+        user_id = users_by_name[seed.user_name]
+        recipe_id = recipes_by_name[seed.recipe_name]
 
         already_seeded = (
             db.query(UsersMealsDb)
             .filter(
-                UsersMealsDb.user_id == seed.user_id,
-                UsersMealsDb.recipe_id == seed.recipe_id,
+                UsersMealsDb.user_id == user_id,
+                UsersMealsDb.recipe_id == recipe_id,
             )
             .first()
         )
@@ -121,8 +137,8 @@ def _seed_users_meals(db: Session) -> None:
             continue
 
         users_meal = UsersMealsDb(
-            user_id=seed.user_id,
-            recipe_id=seed.recipe_id,
+            user_id=user_id,
+            recipe_id=recipe_id,
             created_at=now - timedelta(days=seed.days_ago),
         )
         if seed.quantity is not None:

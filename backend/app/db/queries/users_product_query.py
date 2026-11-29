@@ -37,6 +37,6 @@ class UsersProductQuery:
 class UsersProductListItem:
     users_product: UsersProductsDb
     shelf_life_left: int
-    quantity: int
+    quantity: float
     quantity_measurement: float
     total_measurement: float

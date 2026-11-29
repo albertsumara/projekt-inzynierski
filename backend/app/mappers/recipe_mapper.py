@@ -1,6 +1,6 @@
 from collections.abc import Iterable
 
-from app.db.models.product_db import MeasurementType, ProductDb
+from app.db.models.product_db import ProductDb
 from app.db.models.recipe_db import RecipeDb
 from app.db.models.recipe_db import RecipeDifficulty as DbRecipeDifficulty
 from app.db.models.recipes_products_db import RecipesProductsDb
@@ -9,6 +9,7 @@ from app.db.queries.recipe_query import (
     RecipeQuery,
     RecipeSortColumn,
 )
+from app.mappers.measurement_mapper import MeasurementMapper
 from app.schemas.recipe import (
     ListRecipesRequest,
     ListRecipesResponse,
@@ -79,16 +80,8 @@ class RecipeMapper:
             product_name=data.product.name,
             quantity_measurement=float(data.quantity_measurement),
             quantity=data.quantity,
-            measurement=RecipeMapper.to_measurement_unit(data.product),
+            measurement=MeasurementMapper.to_unit(data.product.measurement_type),
         )
-
-    @staticmethod
-    def to_measurement_unit(product: ProductDb) -> str:
-        if product.measurement_type == MeasurementType.COUNTABLE:
-            return "pcs"
-        elif product.measurement_type == MeasurementType.VOLUME:
-            return "ml"
-        return "g"
 
     @staticmethod
     def to_recipe_db(

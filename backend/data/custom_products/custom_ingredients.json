@@ -12,7 +12,7 @@
         "protein": 0.85,
         "carbs": 0,
         "fat": 81.5,
-        "average_size": 5,
+        "average_size": 200,
         "shelf_life": 90
     },
     "1002": {
@@ -20,7 +20,7 @@
         "protein": 11.4,
         "carbs": 71.7,
         "fat": 1.52,
-        "average_size": 120,
+        "average_size": 1000,
         "shelf_life": 365
     },
     "1003": {
@@ -28,7 +28,7 @@
         "protein": 3.36,
         "carbs": 4.9,
         "fat": 1.9,
-        "average_size": 250,
+        "average_size": 1000,
         "shelf_life": 7
     },
     "1004": {
@@ -52,7 +52,7 @@
         "protein": 0.91,
         "carbs": 20.2,
         "fat": 0.16,
-        "average_size": 100,
+        "average_size": 500,
         "shelf_life": 10
     },
     "1007": {
@@ -60,7 +60,7 @@
         "protein": 0.7,
         "carbs": 2.84,
         "fat": 0.42,
-        "average_size": 60,
+        "average_size": 120,
         "shelf_life": 7
     }
 }

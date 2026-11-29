@@ -3,6 +3,7 @@ from enum import Enum
 from pydantic import BaseModel, Field
 
 from app.schemas.filter import NumberFilter
+from app.schemas.measurement import MeasurementUnit
 from app.schemas.sort import SortOrder
 
 
@@ -17,7 +18,7 @@ class RecipesProduct(BaseModel):
     product_name: str
     quantity_measurement: float
     quantity: int
-    measurement: str
+    measurement: MeasurementUnit
 
 
 class Recipe(BaseModel):

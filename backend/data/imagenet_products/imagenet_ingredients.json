@@ -4,7 +4,7 @@
         "protein": 25.1,
         "carbs": 0,
         "fat": 14.1,
-        "average_size": 85,
+        "average_size": 150,
         "shelf_life": 2
     },
     "99": {
@@ -12,7 +12,7 @@
         "protein": 25.16,
         "carbs": 0,
         "fat": 21.92,
-        "average_size": 140,
+        "average_size": 500,
         "shelf_life": 2
     },
     "113": {
@@ -20,7 +20,7 @@
         "protein": 16.1,
         "carbs": 2,
         "fat": 1.4,
-        "average_size": 85,
+        "average_size": 200,
         "shelf_life": 2
     },
     "118": {
@@ -28,7 +28,7 @@
         "protein": 22.32,
         "carbs": 0.95,
         "fat": 1.24,
-        "average_size": 85,
+        "average_size": 800,
         "shelf_life": 2
     },
     "121": {
@@ -36,7 +36,7 @@
         "protein": 19.35,
         "carbs": 0,
         "fat": 1.54,
-        "average_size": 85,
+        "average_size": 500,
         "shelf_life": 2
     },
     "122": {
@@ -44,7 +44,7 @@
         "protein": 19,
         "carbs": 0,
         "fat": 0.86,
-        "average_size": 85,
+        "average_size": 600,
         "shelf_life": 2
     },
     "123": {
@@ -52,7 +52,7 @@
         "protein": 26.41,
         "carbs": 3.12,
         "fat": 1.94,
-        "average_size": 85,
+        "average_size": 500,
         "shelf_life": 2
     },
     "124": {
@@ -60,7 +60,7 @@
         "protein": 15.97,
         "carbs": 0,
         "fat": 0.95,
-        "average_size": 85,
+        "average_size": 500,
         "shelf_life": 2
     },
     "341": {
@@ -68,7 +68,7 @@
         "protein": 23.28,
         "carbs": 0,
         "fat": 21.39,
-        "average_size": 140,
+        "average_size": 500,
         "shelf_life": 4
     },
     "345": {
@@ -76,7 +76,7 @@
         "protein": 29.65,
         "carbs": 0,
         "fat": 8.8,
-        "average_size": 140,
+        "average_size": 500,
         "shelf_life": 4
     },
     "348": {
@@ -84,7 +84,7 @@
         "protein": 24.52,
         "carbs": 0,
         "fat": 20.94,
-        "average_size": 140,
+        "average_size": 500,
         "shelf_life": 4
     },
     "391": {
@@ -92,7 +92,7 @@
         "protein": 22.56,
         "carbs": 0,
         "fat": 5.57,
-        "average_size": 170,
+        "average_size": 250,
         "shelf_life": 2
     },
     "440": {
@@ -100,7 +100,7 @@
         "protein": 0.46,
         "carbs": 3.55,
         "fat": 0,
-        "average_size": 355,
+        "average_size": 500,
         "shelf_life": 180
     },
     "542": {
@@ -108,7 +108,7 @@
         "protein": 24.24,
         "carbs": 0,
         "fat": 5.7,
-        "average_size": 85,
+        "average_size": 110,
         "shelf_life": 4
     },
     "599": {
@@ -116,7 +116,7 @@
         "protein": 0.3,
         "carbs": 82.4,
         "fat": 0,
-        "average_size": 30,
+        "average_size": 400,
         "shelf_life": 365
     },
     "737": {
@@ -124,7 +124,7 @@
         "protein": 0,
         "carbs": 10.6,
         "fat": 0,
-        "average_size": 355,
+        "average_size": 500,
         "shelf_life": 180
     },
     "924": {
@@ -132,7 +132,7 @@
         "protein": 2,
         "carbs": 8.5,
         "fat": 14.5,
-        "average_size": 30,
+        "average_size": 200,
         "shelf_life": 2
     },
     "925": {
@@ -140,7 +140,7 @@
         "protein": 2.52,
         "carbs": 0.32,
         "fat": 0,
-        "average_size": 240,
+        "average_size": 500,
         "shelf_life": 365
     },
     "928": {
@@ -148,7 +148,7 @@
         "protein": 3.5,
         "carbs": 23.6,
         "fat": 11,
-        "average_size": 66,
+        "average_size": 500,
         "shelf_life": 90
     },
     "929": {
@@ -164,7 +164,7 @@
         "protein": 10.75,
         "carbs": 51.88,
         "fat": 2.42,
-        "average_size": 50,
+        "average_size": 250,
         "shelf_life": 2
     },
     "931": {
@@ -204,7 +204,7 @@
         "protein": 1.86,
         "carbs": 16.81,
         "fat": 4.22,
-        "average_size": 210,
+        "average_size": 400,
         "shelf_life": 4
     },
     "936": {
@@ -212,7 +212,7 @@
         "protein": 1.21,
         "carbs": 5.37,
         "fat": 0.18,
-        "average_size": 75,
+        "average_size": 1500,
         "shelf_life": 14
     },
     "937": {
@@ -220,7 +220,7 @@
         "protein": 2.98,
         "carbs": 5.06,
         "fat": 0.35,
-        "average_size": 91,
+        "average_size": 400,
         "shelf_life": 5
     },
     "938": {
@@ -228,7 +228,7 @@
         "protein": 1.92,
         "carbs": 4.97,
         "fat": 0.28,
-        "average_size": 100,
+        "average_size": 800,
         "shelf_life": 7
     },
     "939": {
@@ -244,7 +244,7 @@
         "protein": 0.66,
         "carbs": 6.46,
         "fat": 0.26,
-        "average_size": 150,
+        "average_size": 1500,
         "shelf_life": 60
     },
     "941": {
@@ -252,7 +252,7 @@
         "protein": 1.12,
         "carbs": 14.58,
         "fat": 0.14,
-        "average_size": 205,
+        "average_size": 600,
         "shelf_life": 60
     },
     "942": {
@@ -260,7 +260,7 @@
         "protein": 1.23,
         "carbs": 10.05,
         "fat": 0.07,
-        "average_size": 205,
+        "average_size": 1200,
         "shelf_life": 90
     },
     "943": {
@@ -300,7 +300,7 @@
         "protein": 0.67,
         "carbs": 7.68,
         "fat": 0.3,
-        "average_size": 152,
+        "average_size": 12,
         "shelf_life": 3
     },
     "950": {
@@ -316,7 +316,7 @@
         "protein": 1.1,
         "carbs": 9.32,
         "fat": 0.3,
-        "average_size": 58,
+        "average_size": 100,
         "shelf_life": 21
     },
     "952": {
@@ -332,7 +332,7 @@
         "protein": 0.55,
         "carbs": 11.82,
         "fat": 0.13,
-        "average_size": 165,
+        "average_size": 1000,
         "shelf_life": 5
     },
     "954": {
@@ -348,7 +348,7 @@
         "protein": 1.67,
         "carbs": 18.7,
         "fat": 1.17,
-        "average_size": 174,
+        "average_size": 280,
         "shelf_life": 30
     },
     "959": {
@@ -356,7 +356,7 @@
         "protein": 8,
         "carbs": 21,
         "fat": 8,
-        "average_size": 300,
+        "average_size": 400,
         "shelf_life": 4
     },
     "960": {
@@ -364,7 +364,7 @@
         "protein": 2.1,
         "carbs": 65.1,
         "fat": 1.13,
-        "average_size": 30,
+        "average_size": 300,
         "shelf_life": 30
     },
     "961": {
@@ -372,7 +372,7 @@
         "protein": 8.5,
         "carbs": 52,
         "fat": 4.5,
-        "average_size": 50,
+        "average_size": 400,
         "shelf_life": 2
     },
     "962": {
@@ -380,7 +380,7 @@
         "protein": 17,
         "carbs": 9,
         "fat": 15,
-        "average_size": 170,
+        "average_size": 500,
         "shelf_life": 4
     },
     "963": {
@@ -388,7 +388,7 @@
         "protein": 10.36,
         "carbs": 29.02,
         "fat": 12.28,
-        "average_size": 140,
+        "average_size": 400,
         "shelf_life": 4
     },
     "964": {
@@ -396,7 +396,7 @@
         "protein": 5.11,
         "carbs": 19.21,
         "fat": 11.85,
-        "average_size": 227,
+        "average_size": 400,
         "shelf_life": 4
     },
     "965": {
@@ -412,7 +412,7 @@
         "protein": 0.07,
         "carbs": 2.61,
         "fat": 0,
-        "average_size": 150,
+        "average_size": 750,
         "shelf_life": 365
     },
     "967": {
@@ -436,7 +436,7 @@
         "protein": 1.94,
         "carbs": 6.97,
         "fat": 0.19,
-        "average_size": 70,
+        "average_size": 200,
         "shelf_life": 5
     },
     "997": {
@@ -444,7 +444,7 @@
         "protein": 3.09,
         "carbs": 3.26,
         "fat": 0.34,
-        "average_size": 70,
+        "average_size": 250,
         "shelf_life": 3
     },
     "998": {

@@ -57,6 +57,15 @@ def _make_recipe(name: str, products: list[ProductDb]) -> RecipeDb:
     )
 
 
+def _fridge_entry(user: UserDb, product: ProductDb) -> UsersProductsDb:
+    return UsersProductsDb(
+        user_id=user.id,
+        product_id=product.id,
+        quantity_measurement=100,
+        total_measurement=100,
+    )
+
+
 @pytest.fixture
 def products_match_setup(db_session):
     """
@@ -87,10 +96,10 @@ def products_match_setup(db_session):
     db_session.add_all(recipes.values())
     db_session.add_all(
         [
-            UsersProductsDb(user_id=user.id, product_id=a.id),
-            UsersProductsDb(user_id=user.id, product_id=a.id),
-            UsersProductsDb(user_id=user.id, product_id=b.id),
-            UsersProductsDb(user_id=other_user.id, product_id=c.id),
+            _fridge_entry(user, a),
+            _fridge_entry(user, a),
+            _fridge_entry(user, b),
+            _fridge_entry(other_user, c),
         ]
     )
     db_session.commit()

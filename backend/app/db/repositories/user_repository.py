@@ -1,15 +1,19 @@
+from collections.abc import Collection, Iterable
 from datetime import date
+from decimal import Decimal
 from enum import Enum
 from typing import Any
 
 from sqlalchemy import Date, cast, func
 from sqlalchemy.engine import Row
 from sqlalchemy.exc import SQLAlchemyError
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, contains_eager, joinedload, selectinload
+from sqlalchemy.sql.elements import ColumnElement
 
 from app.db.models.ingredients_db import IngredientsDb
 from app.db.models.product_db import ProductDb
 from app.db.models.users_meals_db import UsersMealsDb
+from app.db.models.users_meals_products_db import UsersMealsProductsDb
 from app.db.models.users_products_db import UsersProductsDb
 from app.db.queries.users_product_query import (
     UsersProductListItem,
@@ -39,8 +43,11 @@ def add_users_product(
 def add_users_meal(
     db: Session,
     users_meal: UsersMealsDb,
+    exhausted_products: Iterable[UsersProductsDb] = (),
 ) -> UsersMealsDb:
     try:
+        for users_product in exhausted_products:
+            db.delete(users_product)
         db.add(users_meal)
         db.commit()
         db.refresh(users_meal)
@@ -48,6 +55,26 @@ def add_users_meal(
     except SQLAlchemyError:
         db.rollback()
         raise
+
+
+def get_users_products_by_product_ids(
+    db: Session,
+    user_id: int,
+    product_ids: Collection[int],
+) -> list[UsersProductsDb]:
+    if not product_ids:
+        return []
+
+    return (
+        db.query(UsersProductsDb)
+        .options(joinedload(UsersProductsDb.product).joinedload(ProductDb.ingredients))
+        .filter(
+            UsersProductsDb.user_id == user_id,
+            UsersProductsDb.product_id.in_(product_ids),
+        )
+        .order_by(UsersProductsDb.created_at.asc(), UsersProductsDb.id.asc())
+        .all()
+    )
 
 
 class UsersProductAggregateField(str, Enum):
@@ -91,43 +118,70 @@ def get_users_meal_by_id(
     db: Session,
     users_meal_id: int,
 ) -> UsersMealsDb | None:
-    return db.query(UsersMealsDb).filter(UsersMealsDb.id == users_meal_id).first()
+    return (
+        db.query(UsersMealsDb)
+        .options(
+            selectinload(UsersMealsDb.consumed_products)
+            .joinedload(UsersMealsProductsDb.product)
+            .joinedload(ProductDb.ingredients)
+        )
+        .filter(UsersMealsDb.id == users_meal_id)
+        .first()
+    )
 
 
-def delete_users_meal(db: Session, users_meal_id: int) -> bool:
-    users_meal = get_users_meal_by_id(db, users_meal_id)
-    if users_meal is None:
-        return False
-
+def delete_users_meal(
+    db: Session,
+    users_meal: UsersMealsDb,
+    recreated_products: Iterable[UsersProductsDb] = (),
+):
     try:
+        db.add_all(recreated_products)
         db.delete(users_meal)
         db.commit()
-        return True
     except SQLAlchemyError:
         db.rollback()
         raise
 
 
-def list_users_meals(db: Session, day: date) -> list[UsersMealsDb]:
+def get_users_products_by_ids(
+    db: Session,
+    users_product_ids: Collection[int],
+) -> list[UsersProductsDb]:
+    if not users_product_ids:
+        return []
+
+    return (
+        db.query(UsersProductsDb)
+        .options(joinedload(UsersProductsDb.product).joinedload(ProductDb.ingredients))
+        .filter(UsersProductsDb.id.in_(users_product_ids))
+        .all()
+    )
+
+
+def list_users_meals(db: Session, user_id: int, day: date) -> list[UsersMealsDb]:
     return (
         db.query(UsersMealsDb)
-        .filter(cast(UsersMealsDb.created_at, Date) == day)
+        .filter(
+            UsersMealsDb.user_id == user_id,
+            cast(UsersMealsDb.created_at, Date) == day,
+        )
         .order_by(UsersMealsDb.created_at.asc(), UsersMealsDb.id.asc())
         .all()
     )
+
+
+def users_product_quantity() -> ColumnElement[Decimal]:
+    return UsersProductsDb.total_measurement / UsersProductsDb.quantity_measurement
 
 
 def list_users_products(
     db: Session,
     params: UsersProductQuery,
 ) -> list[UsersProductListItem]:
-    quantity_measurement = func.coalesce(
-        UsersProductsDb.quantity_measurement,
-        IngredientsDb.average_size,
-        0,
-    )
-    quantity = func.coalesce(UsersProductsDb.quantity, 1)
-    total_measurement = quantity_measurement * quantity
+    quantity_measurement = UsersProductsDb.quantity_measurement
+    total_measurement = UsersProductsDb.total_measurement
+    quantity = users_product_quantity()
 
     shelf_life_left = func.greatest(
         IngredientsDb.shelf_life
@@ -173,6 +227,7 @@ def list_users_products(
         )
         .join(ProductDb, ProductDb.id == UsersProductsDb.product_id)
         .outerjoin(IngredientsDb, IngredientsDb.product_id == ProductDb.id)
+        .options(contains_eager(UsersProductsDb.product))
         .filter(UsersProductsDb.user_id == params.user_id)
     )
 
@@ -228,7 +283,7 @@ def _to_users_product_list_item(row: Row[Any]) -> UsersProductListItem:
     return UsersProductListItem(
         users_product=row[0],
         shelf_life_left=int(values[UsersProductAggregateField.SHELF_LIFE_LEFT.value]),
-        quantity=int(values[UsersProductAggregateField.QUANTITY.value]),
+        quantity=round(float(values[UsersProductAggregateField.QUANTITY.value]), 2),
         quantity_measurement=float(
             values[UsersProductAggregateField.QUANTITY_MEASUREMENT.value]
         ),

@@ -8,16 +8,21 @@ from app.db.queries.users_product_query import (
     UsersProductQuery,
     UsersProductSortColumn,
 )
+from app.mappers.measurement_mapper import MeasurementMapper
 from app.schemas.sort import SortOrder
 from app.schemas.user import (
     AddMealToUserRequest,
     AddProductToUserRequest,
+    ConsumedProduct,
     ListUsersMealsResponse,
     ListUsersProductsRequest,
     ListUsersProductsResponse,
     UsersMeal,
     UsersProduct,
     UsersProductsFilters,
+)
+from app.services.interfaces.products_consumption_service_interface import (
+    ProductConsumption,
 )
 
 
@@ -27,12 +32,22 @@ class UserMapper:
         return UserDb(name=data.name)
 
     @staticmethod
-    def to_add_users_product(request: AddProductToUserRequest):
+    def to_add_users_product(
+        request: AddProductToUserRequest,
+        default_unit_measurement: float,
+    ) -> UsersProductsDb:
+        unit_measurement = Decimal(
+            str(
+                request.quantity_measurement
+                if request.quantity_measurement is not None
+                else default_unit_measurement
+            )
+        )
         return UsersProductsDb(
             user_id=request.user_id,
             product_id=request.product_id,
-            quantity=request.quantity,
-            quantity_measurement=request.quantity_measurement,
+            quantity_measurement=unit_measurement,
+            total_measurement=Decimal(request.quantity) * unit_measurement,
         )
 
     @staticmethod
@@ -46,13 +61,31 @@ class UserMapper:
         return users_meal
 
     @staticmethod
-    def to_users_meal(users_meal: UsersMealsDb) -> UsersMeal:
+    def to_users_meal(
+        users_meal: UsersMealsDb,
+        consumptions: Iterable[ProductConsumption] | None = None,
+    ) -> UsersMeal:
         return UsersMeal(
             id=users_meal.id,
             user_id=users_meal.user_id,
             recipe_id=users_meal.recipe_id,
             quantity=float(users_meal.quantity),
             created_at=users_meal.created_at,
+            consumed_products=(
+                [UserMapper.to_consumed_product(item) for item in consumptions]
+                if consumptions is not None
+                else None
+            ),
+        )
+
+    @staticmethod
+    def to_consumed_product(consumption: ProductConsumption) -> ConsumedProduct:
+        return ConsumedProduct(
+            product_id=consumption.product_id,
+            unit=MeasurementMapper.to_unit(consumption.measurement_type),
+            required_amount=float(consumption.required),
+            consumed_amount=float(consumption.consumed),
+            missing_amount=float(consumption.missing),
         )
 
     @staticmethod
@@ -84,9 +117,12 @@ class UserMapper:
 
     @staticmethod
     def to_users_product(data: UsersProductListItem) -> UsersProduct:
+        product = data.users_product.product
         return UsersProduct(
             id=data.users_product.id,
             product_id=data.users_product.product_id,
+            product_name=product.name,
+            measurement=MeasurementMapper.to_unit(product.measurement_type),
             shelf_life_left=data.shelf_life_left,
             quantity=data.quantity,
             quantity_measurement=round(data.quantity_measurement, 2),

@@ -3,7 +3,7 @@ from typing import Any
 
 from sqlalchemy import func
 from sqlalchemy.engine import Row
-from sqlalchemy.orm import Session, selectinload
+from sqlalchemy.orm import Session, joinedload, selectinload
 from sqlalchemy.sql.selectable import Subquery
 
 from app.db.models.ingredients_db import IngredientsDb
@@ -30,6 +30,15 @@ class RecipeAggregateField(str, Enum):
     FAT = "fat"
     OWNED_PRODUCTS_COUNT = "owned_products_count"
     OWNED_PRODUCT_IDS = "owned_product_ids"
+
+
+def get_recipe_products(db: Session, recipe_id: int) -> list[RecipesProductsDb]:
+    return (
+        db.query(RecipesProductsDb)
+        .options(joinedload(RecipesProductsDb.product))
+        .filter(RecipesProductsDb.recipe_id == recipe_id)
+        .all()
+    )
 
 
 def list_recipes(db: Session, params: RecipeQuery) -> list[RecipeListItem]:

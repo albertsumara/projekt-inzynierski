@@ -66,7 +66,7 @@
     "ingredients": [
       { "id_ml": 1003, "quantity_measurement": 250 },
       { "id_ml": 954 },
-      { "id_ml": 949 }
+      { "id_ml": 949, "quantity": 10 }
     ]
   },
   {
@@ -106,7 +106,7 @@
     "is_gluten_free": false,
     "instruction": "Pokrój bagietkę na kromki, posmaruj masłem, nałóż podsmażone grzyby z papryką i podpiecz w piekarniku przez 6 minut.",
     "ingredients": [
-      { "id_ml": 930, "quantity": 3 },
+      { "id_ml": 930, "quantity": 1 },
       { "id_ml": 947, "quantity": 3 },
       { "id_ml": 945 },
       { "id_ml": 1001, "quantity_measurement": 10 }
