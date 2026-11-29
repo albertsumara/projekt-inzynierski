@@ -2,10 +2,11 @@ from fastapi import HTTPException, UploadFile, status
 from sqlalchemy.exc import IntegrityError as SQLAlchemyIntegrityError
 from sqlalchemy.orm import Session
 
-from app.db.queries.product_queries import (
+from app.db.repositories.product_repository import (
+    add_product as persist_product,
     get_product_by_ml,
     get_products_by_ml_ids,
-    list_products as query_products,
+    list_products,
 )
 from app.errors.image_errors import ImageError
 from app.errors.product_errors import (
@@ -59,13 +60,9 @@ class ProductService(ProductServiceInterface):
         new_product = ProductMapper.to_product_db(product)
 
         try:
-            db.add(new_product)
-            db.commit()
-            db.refresh(new_product)
-            return ProductMapper.to_product_response(new_product)
+            saved_product = persist_product(db, new_product)
+            return ProductMapper.to_product_response(saved_product)
         except SQLAlchemyIntegrityError as e:
-            db.rollback()
-
             raise_for_constraint(
                 e,
                 {"products_name_key": ProductNameAlreadyExistsError},
@@ -99,5 +96,6 @@ class ProductService(ProductServiceInterface):
         params: ListProductsRequest,
         db: Session,
     ) -> ListProductsResponse:
-        products = query_products(db, params)
+        query = ProductMapper.to_product_query(params)
+        products = list_products(db, query)
         return ProductMapper.to_list_products_response(products)

@@ -1,0 +1,37 @@
+[
+  {
+    "user_id": 1,
+    "recipe_id": 1,
+    "quantity": 1,
+    "days_ago": 0
+  },
+  {
+    "user_id": 1,
+    "recipe_id": 5,
+    "quantity": 0.5,
+    "days_ago": 0
+  },
+  {
+    "user_id": 1,
+    "recipe_id": 6,
+    "quantity": 1.5,
+    "days_ago": 1
+  },
+  {
+    "user_id": 1,
+    "recipe_id": 10,
+    "quantity": 0.75,
+    "days_ago": 1
+  },
+  {
+    "user_id": 1,
+    "recipe_id": 9,
+    "days_ago": 3
+  },
+  {
+    "user_id": 1,
+    "recipe_id": 11,
+    "quantity": 2,
+    "days_ago": 7
+  }
+]

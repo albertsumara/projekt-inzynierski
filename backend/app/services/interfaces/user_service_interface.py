@@ -1,7 +1,10 @@
 from abc import ABC, abstractmethod
+from datetime import date
 
 from app.schemas.user import (
+    AddMealToUserRequest,
     AddProductToUserRequest,
+    ListUsersMealsResponse,
     ListUsersProductsRequest,
     ListUsersProductsResponse,
 )
@@ -26,5 +29,21 @@ class UserServiceInterface(ABC):
         pass
 
     @abstractmethod
+    def add_users_meal(
+        self,
+        request: AddMealToUserRequest,
+        db: Session,
+    ):
+        pass
+
+    @abstractmethod
     def remove_users_product(self, users_product_id: int, db: Session):
+        pass
+
+    @abstractmethod
+    def remove_users_meal(self, users_meal_id: int, db: Session):
+        pass
+
+    @abstractmethod
+    def list_users_meals(self, day: date, db: Session) -> ListUsersMealsResponse:
         pass

@@ -57,6 +57,7 @@ class RecipeNutrition(BaseModel):
 class RecipeResponse(BaseModel):
     recipe: Recipe
     recipe_nutrition: RecipeNutrition
+    owned_product_ids: list[int] | None = None
 
 
 class RecipeSortField(str, Enum):
@@ -69,6 +70,7 @@ class RecipeSortField(str, Enum):
     CARBS = "carbs"
     FAT = "fat"
     TOTAL_WEIGHT = "total_weight"
+    OWNED_PRODUCTS_COUNT = "owned_products_count"
 
 
 class RecipeSort(BaseModel):
@@ -93,6 +95,7 @@ class RecipeFilters(BaseModel):
 
 
 class ListRecipesRequest(BaseModel):
+    user_id: int | None = None
     filters: RecipeFilters | None = None
     sort: RecipeSort | None = None
 

@@ -1,3 +1,5 @@
+from datetime import datetime
+from decimal import Decimal
 from enum import Enum
 
 from pydantic import BaseModel, Field
@@ -11,6 +13,35 @@ class AddProductToUserRequest(BaseModel):
     product_id: int
     quantity: int = Field(default=1, gt=0)
     quantity_measurement: float | None = Field(default=None, gt=0)
+
+
+class AddMealToUserRequest(BaseModel):
+    user_id: int
+    recipe_id: int
+    quantity: Decimal | None = Field(
+        default=None, gt=0, max_digits=10, decimal_places=2
+    )
+
+
+class UsersMeal(BaseModel):
+    id: int
+    user_id: int
+    recipe_id: int
+    quantity: float
+    created_at: datetime
+
+
+class ListUsersMealsResponse(BaseModel):
+    users_meals: list[UsersMeal]
+
+
+class UsersMealSeed(BaseModel):
+    user_id: int
+    recipe_id: int
+    quantity: Decimal | None = Field(
+        default=None, gt=0, max_digits=10, decimal_places=2
+    )
+    days_ago: int = Field(default=0, ge=0)
 
 
 class User(BaseModel):

@@ -1,16 +1,19 @@
 import json
+from datetime import datetime, timedelta, timezone
 
-from paths import USERS_PRODUCTS_SEED_PATH, USERS_SEED_PATH
+from paths import USERS_MEALS_SEED_PATH, USERS_PRODUCTS_SEED_PATH, USERS_SEED_PATH
 from sqlalchemy.orm import Session
 
+from app.db.models.recipe_db import RecipeDb
 from app.db.models.user_db import UserDb
+from app.db.models.users_meals_db import UsersMealsDb
 from app.db.models.users_products_db import UsersProductsDb
-from app.db.queries.product_queries import (
+from app.db.repositories.product_repository import (
     get_product_by_ml,
     get_product_ml_ids,
 )
 from app.mappers.user_mapper import UserMapper
-from app.schemas.user import User, UsersProductSeed
+from app.schemas.user import User, UsersMealSeed, UsersProductSeed
 
 
 def seed_users(db: Session) -> None:
@@ -19,6 +22,7 @@ def seed_users(db: Session) -> None:
         if seed_users_data:
             db.flush()
         _seed_users_products(db)
+        _seed_users_meals(db)
         db.commit()
     except Exception:
         db.rollback()
@@ -86,3 +90,41 @@ def _seed_users_products(db: Session) -> None:
                 quantity_measurement=seed.quantity_measurement,
             )
         )
+
+
+def _seed_users_meals(db: Session) -> None:
+    with USERS_MEALS_SEED_PATH.open("r", encoding="utf-8") as file:
+        users_meals_data = json.load(file)
+
+    existing_user_ids = {user_id for (user_id,) in db.query(UserDb.id).all()}
+    existing_recipe_ids = {recipe_id for (recipe_id,) in db.query(RecipeDb.id).all()}
+    now = datetime.now(timezone.utc)
+
+    for meal_data in users_meals_data:
+        seed = UsersMealSeed.model_validate(meal_data)
+
+        if seed.user_id not in existing_user_ids:
+            raise ValueError(f"Seed user id={seed.user_id} does not exist")
+
+        if seed.recipe_id not in existing_recipe_ids:
+            raise ValueError(f"Seed recipe id={seed.recipe_id} does not exist")
+
+        already_seeded = (
+            db.query(UsersMealsDb)
+            .filter(
+                UsersMealsDb.user_id == seed.user_id,
+                UsersMealsDb.recipe_id == seed.recipe_id,
+            )
+            .first()
+        )
+        if already_seeded is not None:
+            continue
+
+        users_meal = UsersMealsDb(
+            user_id=seed.user_id,
+            recipe_id=seed.recipe_id,
+            created_at=now - timedelta(days=seed.days_ago),
+        )
+        if seed.quantity is not None:
+            users_meal.quantity = seed.quantity
+        db.add(users_meal)

@@ -11,7 +11,7 @@ from paths import (
 from sqlalchemy.orm import Session
 
 from app.db.models.product_db import MeasurementType
-from app.db.queries.product_queries import get_product_ml_ids
+from app.db.repositories.product_repository import get_product_ml_ids
 from app.mappers.product_mapper import ProductMapper
 from app.schemas.product import AddProductRequest
 

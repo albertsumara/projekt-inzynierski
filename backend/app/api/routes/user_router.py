@@ -1,3 +1,4 @@
+from datetime import date as Date
 from typing import Annotated
 
 from fastapi import APIRouter, Depends
@@ -5,9 +6,12 @@ from sqlalchemy.orm import Session
 
 from app.db.database import get_db
 from app.schemas.user import (
+    AddMealToUserRequest,
     AddProductToUserRequest,
+    ListUsersMealsResponse,
     ListUsersProductsRequest,
     ListUsersProductsResponse,
+    UsersMeal,
 )
 from app.services.interfaces.user_service_interface import UserServiceInterface
 from app.services.user_service import UserService
@@ -20,6 +24,15 @@ class UserRouter:
 
         self.router.post("/user/product", status_code=201)(self.add_users_product)
         self.router.post(
+            "/user/meal",
+            status_code=201,
+            response_model=UsersMeal,
+        )(self.add_users_meal)
+        self.router.get(
+            "/user/meals",
+            response_model=ListUsersMealsResponse,
+        )(self.list_users_meals)
+        self.router.post(
             "/user/products",
             response_model=ListUsersProductsResponse,
         )(self.list_users_products)
@@ -27,6 +40,10 @@ class UserRouter:
             "/user/product/{users_product_id}",
             status_code=204,
         )(self.remove_users_product)
+        self.router.delete(
+            "/user/meal/{users_meal_id}",
+            status_code=204,
+        )(self.remove_users_meal)
 
     def add_users_product(
         self,
@@ -48,6 +65,27 @@ class UserRouter:
         db: Annotated[Session, Depends(get_db)],
     ):
         return self.service.remove_users_product(users_product_id, db)
+
+    def add_users_meal(
+        self,
+        request: AddMealToUserRequest,
+        db: Annotated[Session, Depends(get_db)],
+    ):
+        return self.service.add_users_meal(request, db)
+
+    def remove_users_meal(
+        self,
+        users_meal_id: int,
+        db: Annotated[Session, Depends(get_db)],
+    ):
+        return self.service.remove_users_meal(users_meal_id, db)
+
+    def list_users_meals(
+        self,
+        date: Date,
+        db: Annotated[Session, Depends(get_db)],
+    ):
+        return self.service.list_users_meals(date, db)
 
     def get_router(self) -> APIRouter:
         return self.router

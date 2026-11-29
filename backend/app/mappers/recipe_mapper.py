@@ -1,28 +1,61 @@
 from collections.abc import Iterable
-from typing import Any
 
-from sqlalchemy.engine import Row
-
-from app.db.queries.recipe_queries import (
-    RecipeAggregateField,
-    to_db_difficulty,
-)
 from app.db.models.product_db import MeasurementType, ProductDb
 from app.db.models.recipe_db import RecipeDb
+from app.db.models.recipe_db import RecipeDifficulty as DbRecipeDifficulty
 from app.db.models.recipes_products_db import RecipesProductsDb
+from app.db.queries.recipe_query import (
+    RecipeListItem,
+    RecipeQuery,
+    RecipeSortColumn,
+)
 from app.schemas.recipe import (
+    ListRecipesRequest,
     ListRecipesResponse,
     Recipe,
     RecipeDifficulty,
+    RecipeFilters,
     RecipeNutrition,
     RecipeResponse,
     RecipeSeed,
     RecipeSeedProduct,
     RecipesProduct,
 )
+from app.schemas.sort import SortOrder
 
 
 class RecipeMapper:
+    @staticmethod
+    def to_db_difficulty(difficulty: RecipeDifficulty) -> DbRecipeDifficulty:
+        return DbRecipeDifficulty[difficulty.name]
+
+    @staticmethod
+    def to_recipe_query(request: ListRecipesRequest) -> RecipeQuery:
+        filters = request.filters or RecipeFilters()
+        sort = request.sort
+
+        return RecipeQuery(
+            user_id=request.user_id,
+            id=filters.id,
+            name=filters.name,
+            time=filters.time,
+            difficulties=tuple(
+                RecipeMapper.to_db_difficulty(difficulty)
+                for difficulty in filters.difficulty or ()
+            ),
+            is_vegetarian=filters.is_vegetarian,
+            is_gluten_free=filters.is_gluten_free,
+            products_count=filters.products_count,
+            product_ids=frozenset(filters.product_ids or ()),
+            match_all_products=filters.match_all_products,
+            calories=filters.calories,
+            protein=filters.protein,
+            carbs=filters.carbs,
+            fat=filters.fat,
+            sort_by=RecipeSortColumn(sort.field.value) if sort else None,
+            sort_order=sort.order if sort else SortOrder.ASC,
+        )
+
     @staticmethod
     def to_recipe(data: RecipeDb) -> Recipe:
         return Recipe(
@@ -65,7 +98,7 @@ class RecipeMapper:
         return RecipeDb(
             name=data.name,
             time=data.time,
-            difficulty=to_db_difficulty(data.difficulty),
+            difficulty=RecipeMapper.to_db_difficulty(data.difficulty),
             is_vegetarian=data.is_vegetarian,
             is_gluten_free=data.is_gluten_free,
             instruction=data.instruction,
@@ -93,23 +126,25 @@ class RecipeMapper:
         )
 
     @staticmethod
-    def to_recipe_nutrition(data: Row[Any]) -> RecipeNutrition:
+    def to_recipe_nutrition(data: RecipeListItem) -> RecipeNutrition:
         return RecipeNutrition(
-            calories=round(getattr(data, RecipeAggregateField.CALORIES.value), 2),
-            protein=round(getattr(data, RecipeAggregateField.PROTEIN.value), 2),
-            carbs=round(getattr(data, RecipeAggregateField.CARBS.value), 2),
-            fat=round(getattr(data, RecipeAggregateField.FAT.value), 2),
+            calories=round(data.calories, 2),
+            protein=round(data.protein, 2),
+            carbs=round(data.carbs, 2),
+            fat=round(data.fat, 2),
         )
 
     @staticmethod
-    def to_recipe_response(data: Row[Any]) -> RecipeResponse:
-        recipe = RecipeMapper.to_recipe(data[0])
-        nutrition = RecipeMapper.to_recipe_nutrition(data)
-        return RecipeResponse(recipe=recipe, recipe_nutrition=nutrition)
+    def to_recipe_response(data: RecipeListItem) -> RecipeResponse:
+        return RecipeResponse(
+            recipe=RecipeMapper.to_recipe(data.recipe),
+            recipe_nutrition=RecipeMapper.to_recipe_nutrition(data),
+            owned_product_ids=data.owned_product_ids,
+        )
 
     @staticmethod
     def to_list_recipes_response(
-        data: Iterable[Row[Any]],
+        data: Iterable[RecipeListItem],
     ) -> ListRecipesResponse:
         return ListRecipesResponse(
             recipes=[RecipeMapper.to_recipe_response(row) for row in data]
