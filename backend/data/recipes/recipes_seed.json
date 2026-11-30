@@ -77,7 +77,7 @@
     "is_gluten_free": true,
     "instruction": "Natrzyj pałki z kurczaka masłem i sokiem z cytryny, piecz w 190°C przez 35 minut. Na ostatnie 15 minut dorzuć różyczki brokuła oraz pokrojoną paprykę.",
     "ingredients": [
-      { "id_ml": 542, "quantity": 3 },
+      { "id_ml": 1010, "quantity_measurement": 110, "quantity": 3 },
       { "id_ml": 937 },
       { "id_ml": 945 },
       { "id_ml": 1001, "quantity_measurement": 15 },
@@ -166,6 +166,91 @@
       { "id_ml": 953 },
       { "id_ml": 950 },
       { "id_ml": 957 }
+    ]
+  },
+  {
+    "name": "Makaron z kurczakiem i brokułem w sosie maślano-mlecznym",
+    "time": 25,
+    "difficulty": "easy",
+    "is_vegetarian": false,
+    "is_gluten_free": false,
+    "instruction": "Ugotuj makaron al dente. Pokrój kurczaka w kostkę i podsmaż na maśle przez 8 minut, dodaj różyczki brokuła, wlej mleko i duś 5 minut. Wymieszaj sos z makaronem.",
+    "ingredients": [
+      { "id_ml": 1012, "quantity_measurement": 250 },
+      { "id_ml": 1010, "quantity_measurement": 300 },
+      { "id_ml": 937 },
+      { "id_ml": 1001, "quantity_measurement": 20 },
+      { "id_ml": 1003, "quantity_measurement": 150 }
+    ]
+  },
+  {
+    "name": "Schab duszony z pieczarkami i papryką",
+    "time": 45,
+    "difficulty": "medium",
+    "is_vegetarian": false,
+    "is_gluten_free": true,
+    "instruction": "Pokrój schab w plastry i obsmaż na maśle z obu stron. Dodaj pokrojone pieczarki i paprykę, podlej odrobiną wody i duś pod przykryciem przez 35 minut.",
+    "ingredients": [
+      { "id_ml": 1013, "quantity_measurement": 400 },
+      { "id_ml": 947, "quantity": 4 },
+      { "id_ml": 945 },
+      { "id_ml": 1001, "quantity_measurement": 15 }
+    ]
+  },
+  {
+    "name": "Gulasz wołowy z pomidorami i papryką",
+    "time": 90,
+    "difficulty": "medium",
+    "is_vegetarian": false,
+    "is_gluten_free": false,
+    "instruction": "Pokrój wołowinę w kostkę, oprósz mąką i obsmaż na patelni. Dodaj pokrojone pomidory i paprykę, podlej wodą i duś na małym ogniu przez 75 minut, aż mięso zmięknie.",
+    "ingredients": [
+      { "id_ml": 1008, "quantity_measurement": 500 },
+      { "id_ml": 1007, "quantity": 3 },
+      { "id_ml": 945 },
+      { "id_ml": 1002, "quantity_measurement": 20 }
+    ]
+  },
+  {
+    "name": "Pieczona ryba z cytryną i cukinią",
+    "time": 30,
+    "difficulty": "easy",
+    "is_vegetarian": false,
+    "is_gluten_free": true,
+    "instruction": "Ułóż rybę w naczyniu żaroodpornym, obłóż plastrami cukinii, polej roztopionym masłem i skrop sokiem z cytryny. Piecz w 200°C przez 20 minut.",
+    "ingredients": [
+      { "id_ml": 1011, "quantity_measurement": 300 },
+      { "id_ml": 939 },
+      { "id_ml": 1001, "quantity_measurement": 20 },
+      { "id_ml": 951, "quantity_measurement": 15, "quantity": 1 }
+    ]
+  },
+  {
+    "name": "Kanapki z masłem, pomidorem i ogórkiem",
+    "time": 5,
+    "difficulty": "easy",
+    "is_vegetarian": true,
+    "is_gluten_free": false,
+    "instruction": "Pokrój chleb na kromki i posmaruj masłem. Ułóż na nich plastry pomidora i ogórka.",
+    "ingredients": [
+      { "id_ml": 1009, "quantity_measurement": 200 },
+      { "id_ml": 1001, "quantity_measurement": 20 },
+      { "id_ml": 1007, "quantity": 2 },
+      { "id_ml": 943 }
+    ]
+  },
+  {
+    "name": "Makaron z pomidorami i pieczarkami",
+    "time": 20,
+    "difficulty": "easy",
+    "is_vegetarian": true,
+    "is_gluten_free": false,
+    "instruction": "Ugotuj makaron. Na maśle podsmaż pokrojone pieczarki, dodaj pokrojone pomidory i duś 8 minut. Wymieszaj sos z makaronem.",
+    "ingredients": [
+      { "id_ml": 1012, "quantity_measurement": 250 },
+      { "id_ml": 1007, "quantity": 4 },
+      { "id_ml": 947, "quantity": 3 },
+      { "id_ml": 1001, "quantity_measurement": 15 }
     ]
   }
 ]

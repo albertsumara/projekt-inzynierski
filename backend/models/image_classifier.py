@@ -1,11 +1,12 @@
 import json
-import os
 
 import dotenv
 import numpy as np
 from paths import (
+    CUSTOM_FOOD_CLASSES_PATH,
     ENV_CONFIGURATION_PATH,
     IMAGENET_FOOD_CLASSES_PATH,
+    IMAGENET_TO_CUSTOM_PATH,
     MODEL_PATH,
 )
 from PIL import Image
@@ -18,7 +19,8 @@ class ImageClassifier:
         self._model = None
         self._preprocess_input = None
         self._imagenet_food_class_ids: tuple[int, ...] = ()
-        self._custom_classes_offset = int(os.getenv("CUSTOM_CLASSES_ID_OFFSET", "1000"))
+        self._custom_class_ids: tuple[int, ...] = ()
+        self._imagenet_to_custom: dict[int, int] = {}
 
     def _load_model(self) -> None:
         if self._model is not None:
@@ -31,6 +33,17 @@ class ImageClassifier:
             self._imagenet_food_class_ids = tuple(
                 sorted(int(class_id) for class_id in json.load(classes_file))
             )
+
+        with CUSTOM_FOOD_CLASSES_PATH.open("r", encoding="utf-8") as classes_file:
+            custom_classes = json.load(classes_file)
+        id_by_name = {name: int(class_id) for class_id, name in custom_classes.items()}
+        self._custom_class_ids = tuple(id_by_name[name] for name in sorted(id_by_name))
+
+        with IMAGENET_TO_CUSTOM_PATH.open("r", encoding="utf-8") as mapping_file:
+            self._imagenet_to_custom = {
+                int(imagenet_id): int(custom_id)
+                for imagenet_id, custom_id in json.load(mapping_file).items()
+            }
 
         self._model = tf.keras.models.load_model(
             MODEL_PATH,
@@ -65,12 +78,17 @@ class ImageClassifier:
         self,
         scores: np.ndarray,
     ) -> list[dict[str, int | float]]:
+        if len(scores) != len(self._custom_class_ids):
+            raise RuntimeError(
+                f"Model returns {len(scores)} custom classes, but "
+                f"custom_classes.json defines {len(self._custom_class_ids)}."
+            )
         return [
             {
-                "id_ml": output_index + self._custom_classes_offset,
+                "id_ml": class_id,
                 "confidence": round(float(score), 4),
             }
-            for output_index, score in enumerate(scores)
+            for class_id, score in zip(self._custom_class_ids, scores)
         ]
 
     def recognize(self, image: Image.Image) -> list[dict[str, int | float]]:
@@ -87,8 +105,26 @@ class ImageClassifier:
 
         results = self._recognize_imagenet_classes(imagenet_probabilities[0])
         results.extend(self._recognize_custom_classes(custom_probabilities[0]))
+        results = self._map_to_custom_classes(results)
         return sorted(
             results,
             key=lambda result: result["confidence"],
             reverse=True,
         )[:3]
+
+    # used for mapping imagenet class to custom classes
+    def _map_to_custom_classes(
+        self,
+        results: list[dict[str, int | float]],
+    ) -> list[dict[str, int | float]]:
+        confidence_by_id: dict[int, float] = {}
+        for result in results:
+            class_id = int(result["id_ml"])
+            class_id = self._imagenet_to_custom.get(class_id, class_id)
+            confidence = float(result["confidence"])
+            if confidence > confidence_by_id.get(class_id, -1.0):
+                confidence_by_id[class_id] = confidence
+        return [
+            {"id_ml": class_id, "confidence": confidence}
+            for class_id, confidence in confidence_by_id.items()
+        ]
