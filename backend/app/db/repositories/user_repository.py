@@ -10,20 +10,30 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session, contains_eager, joinedload, selectinload
 from sqlalchemy.sql.elements import ColumnElement
 
+from app.db.filters import apply_number_filter
 from app.db.models.ingredients_db import IngredientsDb
 from app.db.models.product_db import ProductDb
+from app.db.models.user_db import UserDb
 from app.db.models.users_meals_db import UsersMealsDb
 from app.db.models.users_meals_products_db import UsersMealsProductsDb
 from app.db.models.users_products_db import UsersProductsDb
+from app.db.queries.common import SortOrder
 from app.db.queries.users_product_query import (
     UsersProductListItem,
     UsersProductQuery,
     UsersProductSortColumn,
 )
-from app.schemas.sort import SortOrder
-from app.utils.filters import apply_number_filter
+from app.db.queries.users_summary_query import DailyNutritionItem
+from app.db.repositories.recipe_repository import (
+    RecipeAggregateField,
+    get_recipe_stats,
+)
 
 SECONDS_PER_DAY = 24 * 60 * 60
+
+
+def get_user_by_id(db: Session, user_id: int) -> UserDb | None:
+    return db.query(UserDb).filter(UserDb.id == user_id).first()
 
 
 def add_users_product(
@@ -169,6 +179,56 @@ def list_users_meals(db: Session, user_id: int, day: date) -> list[UsersMealsDb]
         .order_by(UsersMealsDb.created_at.asc(), UsersMealsDb.id.asc())
         .all()
     )
+
+
+def sum_users_meals_nutrition_by_day(
+    db: Session,
+    user_id: int,
+    date_from: date,
+    date_to: date,
+) -> list[DailyNutritionItem]:
+    recipe_stats = get_recipe_stats(db)
+    meal_day = cast(UsersMealsDb.created_at, Date)
+    fields = (
+        RecipeAggregateField.CALORIES,
+        RecipeAggregateField.PROTEIN,
+        RecipeAggregateField.FAT,
+        RecipeAggregateField.CARBS,
+    )
+    rows = (
+        db.query(
+            meal_day.label("day"),
+            *(
+                func.sum(
+                    func.coalesce(recipe_stats.c[field.value], 0)
+                    * UsersMealsDb.quantity
+                ).label(field.value)
+                for field in fields
+            ),
+        )
+        .outerjoin(
+            recipe_stats,
+            recipe_stats.c[RecipeAggregateField.RECIPE_ID.value]
+            == UsersMealsDb.recipe_id,
+        )
+        .filter(
+            UsersMealsDb.user_id == user_id,
+            meal_day >= date_from,
+            meal_day <= date_to,
+        )
+        .group_by(meal_day)
+        .all()
+    )
+    return [
+        DailyNutritionItem(
+            day=row.day,
+            calories=float(row.calories),
+            protein=float(row.protein),
+            fat=float(row.fat),
+            carbs=float(row.carbs),
+        )
+        for row in rows
+    ]
 
 
 def users_product_quantity() -> ColumnElement[Decimal]:

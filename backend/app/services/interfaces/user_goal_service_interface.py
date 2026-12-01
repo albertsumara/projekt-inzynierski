@@ -1,0 +1,78 @@
+from abc import ABC, abstractmethod
+
+from sqlalchemy.orm import Session
+
+from app.schemas.user.user_goal import (
+    GetUsersGoalRequest,
+    SetUsersGoalRequest,
+    UsersGoal,
+    UsersGoalProposal,
+    UsersGoalProposalRequest,
+)
+from app.schemas.user.user_profile import SetUsersProfileRequest, UsersProfile
+from app.schemas.user.user_summary import GetUsersSummaryRequest, UsersSummaryResponse
+from app.schemas.user.user_weight import (
+    AddUsersWeightRequest,
+    EditUsersWeightRequest,
+    UsersProgressResponse,
+    UsersWeight,
+)
+
+
+class UserGoalServiceInterface(ABC):
+    @abstractmethod
+    def set_users_profile(
+        self,
+        request: SetUsersProfileRequest,
+        db: Session,
+    ) -> UsersProfile:
+        pass
+
+    @abstractmethod
+    def get_users_profile(self, user_id: int, db: Session) -> UsersProfile:
+        pass
+
+    @abstractmethod
+    def propose_users_goal(
+        self,
+        request: UsersGoalProposalRequest,
+        db: Session,
+    ) -> UsersGoalProposal:
+        pass
+
+    @abstractmethod
+    def set_users_goal(self, request: SetUsersGoalRequest, db: Session) -> UsersGoal:
+        pass
+
+    @abstractmethod
+    def get_users_goal(self, request: GetUsersGoalRequest, db: Session) -> UsersGoal:
+        pass
+
+    @abstractmethod
+    def add_users_weight(
+        self,
+        request: AddUsersWeightRequest,
+        db: Session,
+    ) -> UsersWeight:
+        pass
+
+    @abstractmethod
+    def edit_users_weight(
+        self,
+        users_weight_id: int,
+        request: EditUsersWeightRequest,
+        db: Session,
+    ) -> UsersWeight:
+        pass
+
+    @abstractmethod
+    def get_users_progress(self, user_id: int, db: Session) -> UsersProgressResponse:
+        pass
+
+    @abstractmethod
+    def get_users_summary(
+        self,
+        request: GetUsersSummaryRequest,
+        db: Session,
+    ) -> UsersSummaryResponse:
+        pass

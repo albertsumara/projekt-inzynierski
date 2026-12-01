@@ -5,7 +5,7 @@ This folder describes the backend endpoints that are available today and how to 
 | File | What it covers |
 |---|---|
 | [product-api-overview.md](product-api-overview.md) | Product catalog, photo recognition |
-| [user-api-overview.md](user-api-overview.md) | The user's fridge and eaten meals |
+| [user-api-overview.md](user-api-overview.md) | The user's fridge, eaten meals, profile, nutrition goal, weight and daily summary |
 | [recipe-api-overview.md](recipe-api-overview.md) | Recipe list, filters, matching recipes to the fridge |
 
 ## Basics
@@ -16,6 +16,7 @@ This folder describes the backend endpoints that are available today and how to 
 - **Health checks:** `GET /health` returns `{"status": "ok"}`. `GET /health/db` returns `{"database": "connected"}`. Both are outside `/api/v1`.
 - **Users (temporary):** there is no user system or login yet, so every user-related endpoint takes `user_id` directly in the request. This is a temporary solution. Once authentication is added, the user will come from the session or token and `user_id` will disappear from requests. Keep it in one place in the frontend code (e.g. a `currentUserId` constant or context) so it is easy to replace later.
 - **Test data:** the development database contains one user, **"Test User" with `id = 1`**, together with products in their fridge and meals from the last 7 days.
+- **No profile or goal in test data:** Test User starts **without a profile and without a goal**, so the onboarding can be tested every time. Logging a meal (`POST /user/meal`) returns `404` until a goal is set. After every backend restart, create them again: `PUT /user/profile`, then `POST /user/goal` (see [Getting started](user-api-overview.md#getting-started-profile-and-goal)).
 - **Data reset:** the development backend recreates the database and loads the seed data on every start. Anything created through the API disappears after a restart.
 
 ## Conventions
@@ -81,4 +82,14 @@ All amounts are stored in grams or millilitres. For countable products, the weig
   ```json
   { "detail": [ { "loc": ["body", "quantity"], "msg": "Input should be greater than 0", "type": "greater_than" } ] }
   ```
-- **`400 Bad Request`**: currently only from photo recognition, when the uploaded file is not a valid image.
+- **`400 Bad Request`**: the request is valid but cannot be handled. The photo is not a valid image, or recipes are sorted by `owned_products_count` without `user_id`.
+- **`404 Not Found`**: something the request points to does not exist: the user, product, recipe, fridge entry, meal or weight entry, or the user has **no profile or goal yet**.
+- **`409 Conflict`**: a product with the same name or `id_ml` already exists (`POST /product`), or the goal was changed by another request at the same moment (`POST /user/goal`).
+
+`400`, `404` and `409` have a short message in `detail`:
+
+```json
+{ "detail": "User's goal not found. Set a goal before adding meals." }
+```
+
+Use the status code for the logic (e.g. `404` from `GET /user/goal` means "show the onboarding") and `detail` only for logs. The texts can change.

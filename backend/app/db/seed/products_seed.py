@@ -13,7 +13,7 @@ from sqlalchemy.orm import Session
 from app.db.models.product_db import MeasurementType
 from app.db.repositories.product_repository import get_product_ml_ids
 from app.mappers.product_mapper import ProductMapper
-from app.schemas.product import AddProductRequest
+from app.schemas.product.product import AddProductRequest
 
 
 def seed_products(db: Session) -> None:

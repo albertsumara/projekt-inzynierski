@@ -9,15 +9,17 @@ from app.db.queries.users_product_query import (
     UsersProductSortColumn,
 )
 from app.mappers.measurement_mapper import MeasurementMapper
-from app.schemas.sort import SortOrder
-from app.schemas.user import (
+from app.mappers.query_mapper import QueryMapper
+from app.schemas.user.user_meal import (
     AddMealToUserRequest,
-    AddProductToUserRequest,
     ConsumedProduct,
     ListUsersMealsResponse,
+    UsersMeal,
+)
+from app.schemas.user.user_product import (
+    AddProductToUserRequest,
     ListUsersProductsRequest,
     ListUsersProductsResponse,
-    UsersMeal,
     UsersProduct,
     UsersProductsFilters,
 )
@@ -105,14 +107,14 @@ class UserMapper:
             user_id=request.user_id,
             id=filters.id,
             name=filters.name,
-            shelf_life_left=filters.shelf_life_left,
-            quantity=filters.quantity,
-            calories=filters.calories,
-            protein=filters.protein,
-            carbs=filters.carbs,
-            fat=filters.fat,
+            shelf_life_left=QueryMapper.to_number_filter(filters.shelf_life_left),
+            quantity=QueryMapper.to_number_filter(filters.quantity),
+            calories=QueryMapper.to_number_filter(filters.calories),
+            protein=QueryMapper.to_number_filter(filters.protein),
+            carbs=QueryMapper.to_number_filter(filters.carbs),
+            fat=QueryMapper.to_number_filter(filters.fat),
             sort_by=UsersProductSortColumn(sort.field.value) if sort else None,
-            sort_order=sort.order if sort else SortOrder.ASC,
+            sort_order=QueryMapper.to_sort_order(sort.order if sort else None),
         )
 
     @staticmethod

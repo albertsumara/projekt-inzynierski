@@ -2,8 +2,7 @@ from dataclasses import dataclass
 from enum import Enum
 
 from app.db.models.users_products_db import UsersProductsDb
-from app.schemas.filter import NumberFilter
-from app.schemas.sort import SortOrder
+from app.db.queries.common import NumberFilter, SortOrder
 
 
 class UsersProductSortColumn(str, Enum):

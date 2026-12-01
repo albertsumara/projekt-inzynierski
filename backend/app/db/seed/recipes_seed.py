@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 from app.db.models import RecipeDb
 from app.db.repositories.product_repository import get_products_by_ml_ids
 from app.mappers.recipe_mapper import RecipeMapper
-from app.schemas.recipe import RecipeSeed
+from app.schemas.recipe.recipe import RecipeSeed
 
 
 def seed_recipes(db: Session) -> None:

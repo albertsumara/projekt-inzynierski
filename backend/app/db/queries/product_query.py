@@ -1,8 +1,7 @@
 from dataclasses import dataclass
 from enum import Enum
 
-from app.schemas.filter import NumberFilter
-from app.schemas.sort import SortOrder
+from app.db.queries.common import NumberFilter, SortOrder
 
 
 class ProductSortColumn(str, Enum):

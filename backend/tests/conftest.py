@@ -2,9 +2,12 @@ import os
 import shutil
 import subprocess
 import uuid
+from datetime import date, datetime, timedelta, timezone
+from decimal import Decimal
 from enum import Enum
 
 import pytest
+from app.api.error_handlers import register_error_handlers
 from app.api.routes.product_router import ProductRouter
 from app.api.routes.recipe_router import RecipeRouter
 from app.api.routes.user_router import UserRouter
@@ -20,8 +23,11 @@ from app.db.models.recipe_db import (
 )
 from app.db.models.recipes_products_db import RecipesProductsDb
 from app.db.models.user_db import UserDb
+from app.db.models.users_goals_db import ActivityLevel, GoalType, UsersGoalsDb
+from app.db.models.users_profiles_db import Gender, UsersProfilesDb
 from app.services.image_service import ImageService
 from app.services.product_service import ProductService
+from app.utils.dates import utc_today
 from dotenv import load_dotenv
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
@@ -193,6 +199,7 @@ def api_client(db_connection):
             session.close()
 
     app = FastAPI()
+    register_error_handlers(app)
     app.include_router(
         ProductRouter(
             ProductService(ImageService(DeterministicImageClassifier()))
@@ -251,9 +258,39 @@ def seeded_products(db_session, seeded_product):
 
 
 @pytest.fixture
-def seeded_user(db_session):
+def seeded_user_without_profile(db_session):
     user = UserDb(name="Test user")
     db_session.add(user)
+    db_session.commit()
+    return user
+
+
+@pytest.fixture
+def seeded_user(db_session, seeded_user_without_profile):
+    """User with a profile and a maintenance goal, so meals can be added."""
+    user = seeded_user_without_profile
+    today = utc_today()
+    db_session.add_all(
+        [
+            UsersProfilesDb(
+                user_id=user.id,
+                gender=Gender.MALE,
+                birth_date=date(today.year - 23, 1, 1),
+                height_cm=Decimal("180"),
+            ),
+            UsersGoalsDb(
+                user_id=user.id,
+                goal_type=GoalType.MAINTAIN,
+                activity_level=ActivityLevel.MODERATE,
+                weight_kg=Decimal("78"),
+                calories=2782,
+                protein=125,
+                fat=93,
+                carbs=361,
+                valid_from=datetime.now(timezone.utc) - timedelta(days=30),
+            ),
+        ]
+    )
     db_session.commit()
     return user
 

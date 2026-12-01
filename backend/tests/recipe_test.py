@@ -6,7 +6,6 @@ from app.db.models.recipe_db import RecipeDifficulty as DbRecipeDifficulty
 from app.db.models.recipes_products_db import RecipesProductsDb
 from app.db.models.user_db import UserDb
 from app.db.models.users_products_db import UsersProductsDb
-from app.errors.recipe_errors import RecipeSortRequiresUserError
 
 pytestmark = pytest.mark.integration
 
@@ -156,11 +155,10 @@ def test_list_recipes_sorts_by_owned_products_count(api_client, products_match_s
 
 
 def test_list_recipes_sort_by_owned_products_without_user_raises_error(api_client):
-    with pytest.raises(
-        RecipeSortRequiresUserError,
-        match="user_id is required to sort by owned products.",
-    ):
-        api_client.post(
-            "/api/v1/recipe",
-            json={"sort": {"field": "owned_products_count", "order": "desc"}},
-        )
+    response = api_client.post(
+        "/api/v1/recipe",
+        json={"sort": {"field": "owned_products_count", "order": "desc"}},
+    )
+
+    assert response.status_code == 400
+    assert response.json()["detail"] == "user_id is required to sort by owned products."

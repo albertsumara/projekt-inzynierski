@@ -1,5 +1,5 @@
 from app.db.models.product_db import MeasurementType
-from app.schemas.measurement import MeasurementUnit
+from app.schemas.common.measurement import MeasurementUnit
 
 _UNITS_BY_MEASUREMENT_TYPE = {
     MeasurementType.COUNTABLE: MeasurementUnit.PIECES,

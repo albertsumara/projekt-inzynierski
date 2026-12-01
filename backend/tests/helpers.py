@@ -1,8 +1,8 @@
 import io
 
 from app.db.models.product_db import MeasurementType
-from app.schemas.ingredients import Ingredients
-from app.schemas.product import AddProductRequest, Product
+from app.schemas.product.ingredients import Ingredients
+from app.schemas.product.product import AddProductRequest, Product
 from models.image_classifier import ImageClassifier
 from PIL import Image
 

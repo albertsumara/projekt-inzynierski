@@ -1,4 +1,4 @@
-from fastapi import HTTPException, UploadFile, status
+from fastapi import UploadFile
 from sqlalchemy.exc import IntegrityError as SQLAlchemyIntegrityError
 from sqlalchemy.orm import Session
 
@@ -8,20 +8,18 @@ from app.db.repositories.product_repository import (
     get_products_by_ml_ids,
     list_products,
 )
-from app.errors.image_errors import ImageError
 from app.errors.product_errors import (
     ProductDbError,
+    ProductIdMlAlreadyExistsError,
     ProductNameAlreadyExistsError,
 )
 from app.mappers import ProductMapper
-from app.schemas.product import (
+from app.schemas.product.product import (
     ListProductsResponse,
     ListProductsRequest,
     ProductResponse,
-    Recognition,
-    RecognizeProductResponse,
 )
-from app.services.image_service import InvalidImageError
+from app.schemas.product.recognition import Recognition, RecognizeProductResponse
 from app.services.interfaces.image_service_interface import ImageServiceInterface
 from app.services.interfaces.product_service_interface import (
     ProductServiceInterface,
@@ -46,11 +44,6 @@ class ProductService(ProductServiceInterface):
             return ProductMapper.to_recognition_response(
                 file.filename, recognitions_dto
             )
-        except (ImageError, InvalidImageError) as exc:
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail=str(exc),
-            ) from exc
         finally:
             await file.close()
 
@@ -65,7 +58,10 @@ class ProductService(ProductServiceInterface):
         except SQLAlchemyIntegrityError as e:
             raise_for_constraint(
                 e,
-                {"products_name_key": ProductNameAlreadyExistsError},
+                {
+                    "products_name_key": ProductNameAlreadyExistsError,
+                    "products_id_ml_key": ProductIdMlAlreadyExistsError,
+                },
             )
             raise ProductDbError("Database error.") from e
 

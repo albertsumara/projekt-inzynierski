@@ -4,14 +4,14 @@ from fastapi import APIRouter, Depends, File, UploadFile, status
 from sqlalchemy.orm import Session
 
 from app.db.database import get_db
-from app.schemas.product import (
+from app.schemas.product.product import (
     AddProductRequest,
     ListProductsResponse,
     ListProductsRequest,
     ProductFilters,
     ProductResponse,
-    RecognizeProductResponse,
 )
+from app.schemas.product.recognition import RecognizeProductResponse
 from app.services.image_service import ImageService
 from app.services.interfaces.product_service_interface import (
     ProductServiceInterface,

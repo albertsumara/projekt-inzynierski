@@ -10,7 +10,8 @@ from app.db.queries.recipe_query import (
     RecipeSortColumn,
 )
 from app.mappers.measurement_mapper import MeasurementMapper
-from app.schemas.recipe import (
+from app.mappers.query_mapper import QueryMapper
+from app.schemas.recipe.recipe import (
     ListRecipesRequest,
     ListRecipesResponse,
     Recipe,
@@ -22,7 +23,6 @@ from app.schemas.recipe import (
     RecipeSeedProduct,
     RecipesProduct,
 )
-from app.schemas.sort import SortOrder
 
 
 class RecipeMapper:
@@ -39,22 +39,22 @@ class RecipeMapper:
             user_id=request.user_id,
             id=filters.id,
             name=filters.name,
-            time=filters.time,
+            time=QueryMapper.to_number_filter(filters.time),
             difficulties=tuple(
                 RecipeMapper.to_db_difficulty(difficulty)
                 for difficulty in filters.difficulty or ()
             ),
             is_vegetarian=filters.is_vegetarian,
             is_gluten_free=filters.is_gluten_free,
-            products_count=filters.products_count,
+            products_count=QueryMapper.to_number_filter(filters.products_count),
             product_ids=frozenset(filters.product_ids or ()),
             match_all_products=filters.match_all_products,
-            calories=filters.calories,
-            protein=filters.protein,
-            carbs=filters.carbs,
-            fat=filters.fat,
+            calories=QueryMapper.to_number_filter(filters.calories),
+            protein=QueryMapper.to_number_filter(filters.protein),
+            carbs=QueryMapper.to_number_filter(filters.carbs),
+            fat=QueryMapper.to_number_filter(filters.fat),
             sort_by=RecipeSortColumn(sort.field.value) if sort else None,
-            sort_order=sort.order if sort else SortOrder.ASC,
+            sort_order=QueryMapper.to_sort_order(sort.order if sort else None),
         )
 
     @staticmethod

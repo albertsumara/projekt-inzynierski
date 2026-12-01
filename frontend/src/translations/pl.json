@@ -63,5 +63,11 @@
   "pear": "Gruszka",
   "plum": "Śliwka",
   "red_grapes": "Czerwone winogrona",
-  "tomatoe": "Pomidor"
+  "tomatoe": "Pomidor",
+  "beef": "Wołowina",
+  "bread": "Chleb",
+  "chicken": "Kurczak",
+  "fish": "Ryba",
+  "pasta": "Makaron",
+  "pork": "Wieprzowina"
 }

@@ -1,6 +1,6 @@
 from abc import ABC, abstractmethod
 
-from app.schemas.recipe import ListRecipesRequest, ListRecipesResponse
+from app.schemas.recipe.recipe import ListRecipesRequest, ListRecipesResponse
 from sqlalchemy.orm import Session
 
 

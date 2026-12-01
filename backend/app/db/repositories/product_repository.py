@@ -4,11 +4,11 @@ from sqlalchemy import select
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session, contains_eager, joinedload
 
+from app.db.filters import apply_number_filter
 from app.db.models.ingredients_db import IngredientsDb
 from app.db.models.product_db import ProductDb
+from app.db.queries.common import SortOrder
 from app.db.queries.product_query import ProductQuery, ProductSortColumn
-from app.schemas.sort import SortOrder
-from app.utils.filters import apply_number_filter
 
 
 def add_product(db: Session, product: ProductDb) -> ProductDb:

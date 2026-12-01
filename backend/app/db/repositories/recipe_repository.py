@@ -6,18 +6,18 @@ from sqlalchemy.engine import Row
 from sqlalchemy.orm import Session, joinedload, selectinload
 from sqlalchemy.sql.selectable import Subquery
 
+from app.db.filters import apply_number_filter
 from app.db.models.ingredients_db import IngredientsDb
 from app.db.models.product_db import ProductDb
 from app.db.models.recipe_db import RecipeDb
 from app.db.models.recipes_products_db import RecipesProductsDb
 from app.db.models.users_products_db import UsersProductsDb
+from app.db.queries.common import SortOrder
 from app.db.queries.recipe_query import (
     RecipeListItem,
     RecipeQuery,
     RecipeSortColumn,
 )
-from app.schemas.sort import SortOrder
-from app.utils.filters import apply_number_filter
 
 
 class RecipeAggregateField(str, Enum):
