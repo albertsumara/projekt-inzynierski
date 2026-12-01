@@ -83,10 +83,13 @@ def add_users_goal(
     db: Session,
     users_goal: UsersGoalsDb,
     closed_goals: Iterable[UsersGoalsDb] = (),
+    users_weight: UsersWeightsDb | None = None,
 ) -> UsersGoalsDb:
     try:
         for closed_goal in closed_goals:
             db.add(closed_goal)
+        if users_weight is not None:
+            db.add(users_weight)
         db.add(users_goal)
         db.commit()
         db.refresh(users_goal)
