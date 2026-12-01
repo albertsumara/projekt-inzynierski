@@ -427,6 +427,7 @@ Saves a goal. The body is the proposal request plus the limits the user accepted
 - The backend **saves the numbers exactly as sent** and does not calculate them again. The user has the last word.
 - The previous goal is closed (`valid_to` = now) and the new one starts (`valid_from` = now). Old goals are kept for the history.
 - A user has **at most one active goal**. The database enforces it.
+- **`weight_kg` is also saved as today's weigh-in**, the same as [`POST /user/weight`](#post-userweight). If today already has an entry, its weight is overwritten (same `id`). The goal and the weight are saved in one transaction, so the frontend does not need to send a separate weigh-in when setting a goal.
 - Requires a profile, otherwise `404`.
 - `409` when another request changed the goal at the same moment (e.g. a double click). Sending the request again is safe.
 
@@ -450,7 +451,7 @@ Saves a goal. The body is the proposal request plus the limits the user accepted
 }
 ```
 
-`weight_kg` is the weight **when the goal was set**. The latest weight is in [Weight](#weight).
+`weight_kg` is the weight **when the goal was set**. It also appears as today's entry in `users_weights` of [`GET /user/progress`](#progress). The latest weight is in [Weight](#weight).
 
 **Suggested UI: warn when the user moves away from the proposal.**
 
@@ -494,6 +495,8 @@ There are two different actions, with two endpoints:
 | Typical place in the UI | "Update weight" button | Edit icon in the weight history |
 
 There is at most **one entry per day**. The day is a **UTC** calendar day. Neither action changes the goal.
+
+Saving a goal ([`POST /user/goal`](#post-usergoal)) also adds a weigh-in for today with the goal's `weight_kg`, or overwrites today's entry. The weight history therefore always starts on the day the first goal was set.
 
 ### `POST /user/weight`
 
@@ -646,11 +649,11 @@ A short description of what happens on the server, for orientation. The frontend
    - **TDEE** = BMR × activity factor (`sedentary` 1.2, `light` 1.375, `moderate` 1.55, `active` 1.725, `very_active` 1.9).
    - **Deficit or surplus** = weight difference × 7700 kcal ÷ days to `target_date`, rounded to 50 kcal. Deficit limits: 100 kcal up to the smaller of 1000 kcal and 1% of body weight per week. Surplus limits: 150–500 kcal.
    - **Macros:** protein per kg of body weight (`lose` 2.0, `maintain` 1.6, `gain` 1.8 g/kg). Fat is 25% of calories (30% for `maintain`), at least 0.6 g/kg. Carbs are the rest. Calories never go below 1200 (women) / 1500 (men).
-3. Saving a goal closes the active one and adds a new record in one transaction, so the history is never overwritten. A unique index on `users_goals` (`id_user` where `valid_to IS NULL`) allows only one active goal per user, also when two requests arrive at once.
+3. Saving a goal closes the active one, adds a new record and saves `weight_kg` as today's weigh-in (updating today's entry if there is one) in one transaction, so the history is never overwritten and the goal never exists without its starting weight. A unique index on `users_goals` (`id_user` where `valid_to IS NULL`) allows only one active goal per user, also when two requests arrive at once.
 4. Before reading goals, the backend checks whether the active goal's `target_date` has passed and, if so, switches it to `maintain` using the last weight the user entered (see the note under [Goal](#goal)).
 
 **Weight**
-1. A weigh-in looks for today's entry and updates it, or creates one. The database allows one entry per user per day.
+1. A weigh-in looks for today's entry and updates it, or creates one. The database allows one entry per user per day. Saving a goal does the same with the goal's `weight_kg`.
 2. A correction only updates the given entry. Neither action touches the goal.
 
 **Daily summary**

@@ -227,6 +227,39 @@ def test_set_users_goal_keeps_users_values(api_client, seeded_user):
     assert response.json()["protein"] == 0
 
 
+def test_set_users_goal_saves_weight_as_todays_weigh_in(api_client, seeded_user):
+    response = api_client.post(
+        "/api/v1/user/goal",
+        json=_goal_payload(seeded_user.id, weight_kg=Decimal("81.5")),
+    )
+
+    assert response.status_code == 201
+    weights = api_client.get(
+        "/api/v1/user/progress", params={"user_id": seeded_user.id}
+    ).json()["users_weights"]
+    assert [(w["date"], w["weight_kg"]) for w in weights] == [
+        (utc_today().isoformat(), 81.5)
+    ]
+
+
+def test_set_users_goal_overwrites_todays_weigh_in(api_client, seeded_user):
+    weigh_in = api_client.post(
+        "/api/v1/user/weight", json={"user_id": seeded_user.id, "weight_kg": 79}
+    ).json()
+
+    api_client.post(
+        "/api/v1/user/goal",
+        json=_goal_payload(seeded_user.id, weight_kg=Decimal("78.2")),
+    )
+
+    weights = api_client.get(
+        "/api/v1/user/progress", params={"user_id": seeded_user.id}
+    ).json()["users_weights"]
+    assert len(weights) == 1
+    assert weights[0]["id"] == weigh_in["id"]
+    assert weights[0]["weight_kg"] == 78.2
+
+
 def test_set_users_goal_requires_profile(api_client, seeded_user_without_profile):
     response = api_client.post(
         "/api/v1/user/goal",

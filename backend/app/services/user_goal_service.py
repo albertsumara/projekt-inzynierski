@@ -131,11 +131,24 @@ class UserGoalService(UserGoalServiceInterface):
             active_goal.valid_to = now
             closed_goals.append(active_goal)
 
+        today = now.date()
+        users_weight = get_users_weight_for_day(db, request.user_id, today)
+        if users_weight is None:
+            users_weight = UserGoalMapper.to_users_weight_db(
+                AddUsersWeightRequest(
+                    user_id=request.user_id, weight_kg=request.weight_kg
+                ),
+                today,
+            )
+        else:
+            users_weight.weight_kg = request.weight_kg
+
         try:
             users_goal = add_users_goal(
                 db,
                 UserGoalMapper.to_users_goal_db(request, valid_from=now),
                 closed_goals,
+                users_weight,
             )
         except SQLAlchemyIntegrityError as e:
             raise_for_constraint(e, {ACTIVE_GOAL_INDEX: UsersGoalConflictError})
