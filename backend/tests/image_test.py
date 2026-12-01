@@ -1,11 +1,12 @@
 import pytest
 from app.errors.image_errors import (
     EmptyImageFileError,
+    ImageReadingError,
     InvalidImageContentTypeError,
     InvalidImageFormatError,
     InvalidImageSizeError,
 )
-from app.services.image_service import MAX_IMAGE_SIZE, ImageService, InvalidImageError
+from app.services.image_service import MAX_IMAGE_SIZE, ImageService
 from tests.helpers import DeterministicImageClassifier, create_image_bytes
 
 
@@ -85,7 +86,7 @@ def test_rejects_missing_content_type(image_service):
 
 
 def test_rejects_corrupted_image(image_service):
-    with pytest.raises(InvalidImageError, match="invalid or corrupted"):
+    with pytest.raises(ImageReadingError, match="could not be read"):
         image_service.load_image(b"not-an-image", "image/jpeg")
 
 

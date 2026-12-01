@@ -5,6 +5,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
+from app.api.error_handlers import register_error_handlers
 from app.api.routes import ProductRouter, RecipeRouter, UserRouter
 from app.db.database import SessionLocal, engine, get_db
 from app.db.models import Base
@@ -36,6 +37,8 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+register_error_handlers(app)
 
 
 @app.get("/health", tags=["Health"])

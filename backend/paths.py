@@ -34,6 +34,7 @@ RECIPES_SEED_PATH = RECIPES_DATA_DIR / "recipes_seed.json"
 USERS_SEED_PATH = USERS_DATA_DIR / "users_seed.json"
 USERS_PRODUCTS_SEED_PATH = USERS_DATA_DIR / "users_products_seed.json"
 USERS_MEALS_SEED_PATH = USERS_DATA_DIR / "users_meals_seed.json"
+USERS_PROFILES_SEED_PATH = USERS_DATA_DIR / "users_profiles_seed.json"
 
 
 DATASET_DIR = MACHINE_LEARNING_DIR / "dataset"

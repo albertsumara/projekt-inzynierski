@@ -1,6 +1,6 @@
 from abc import ABC, abstractmethod
 
-from app.schemas.product import Recognition
+from app.schemas.product.recognition import Recognition
 from PIL import Image
 
 

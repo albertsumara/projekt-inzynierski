@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
 
 from app.db.database import get_db
-from app.schemas.recipe import ListRecipesRequest, ListRecipesResponse
+from app.schemas.recipe.recipe import ListRecipesRequest, ListRecipesResponse
 from app.services.interfaces.recipe_service_interface import (
     RecipeServiceInterface,
 )

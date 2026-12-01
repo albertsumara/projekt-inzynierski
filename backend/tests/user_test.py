@@ -16,14 +16,8 @@ from app.db.queries.users_product_query import (
     UsersProductSortColumn,
 )
 from app.db.repositories.user_repository import list_users_products
-from app.errors.product_errors import ProductNotFoundError
-from app.errors.recipe_errors import RecipeNotFoundError
-from app.errors.user_errors import (
-    UserNotFoundError,
-    UsersMealNotFoundError,
-    UsersProductNotFoundError,
-)
-from app.schemas.user import AddProductToUserRequest
+from app.errors.user_errors import UsersProductNotFoundError
+from app.schemas.user.user_product import AddProductToUserRequest
 from app.services.user_service import UserService
 
 pytestmark = pytest.mark.integration
@@ -86,7 +80,11 @@ def test_add_user_product_defaults_unit_to_average_size(
 ):
     api_client.post(
         "/api/v1/user/product",
-        json={"user_id": seeded_user.id, "product_id": seeded_product.id, "quantity": 3},
+        json={
+            "user_id": seeded_user.id,
+            "product_id": seeded_product.id,
+            "quantity": 3,
+        },
     )
 
     response = api_client.post(
@@ -142,8 +140,9 @@ def test_add_product_to_missing_user_raises_not_found(api_client, seeded_product
         product_id=seeded_product.id,
     ).model_dump(mode="json")
 
-    with pytest.raises(UserNotFoundError):
-        api_client.post("/api/v1/user/product", json=payload)
+    response = api_client.post("/api/v1/user/product", json=payload)
+
+    assert response.status_code == 404
 
 
 def test_add_missing_product_to_user_raises_not_found(api_client, seeded_user):
@@ -152,8 +151,9 @@ def test_add_missing_product_to_user_raises_not_found(api_client, seeded_user):
         product_id=999_999,
     ).model_dump(mode="json")
 
-    with pytest.raises(ProductNotFoundError):
-        api_client.post("/api/v1/user/product", json=payload)
+    response = api_client.post("/api/v1/user/product", json=payload)
+
+    assert response.status_code == 404
 
 
 def test_list_user_products_requires_user_id(api_client):
@@ -211,8 +211,10 @@ def test_remove_user_meal_uses_database(
 
 
 def test_remove_missing_user_meal_raises_not_found(api_client):
-    with pytest.raises(UsersMealNotFoundError, match="User's meal not found."):
-        api_client.delete("/api/v1/user/meal/999999")
+    response = api_client.delete("/api/v1/user/meal/999999")
+
+    assert response.status_code == 404
+    assert response.json()["detail"] == "User's meal not found."
 
 
 def test_add_user_meal_defaults_quantity_to_one(api_client, seeded_user, seeded_recipe):
@@ -263,19 +265,21 @@ def test_add_user_meal_rejects_invalid_quantity(
 
 
 def test_add_meal_to_missing_user_raises_not_found(api_client, seeded_recipe):
-    with pytest.raises(UserNotFoundError):
-        api_client.post(
-            "/api/v1/user/meal",
-            json={"user_id": 999_999, "recipe_id": seeded_recipe.id},
-        )
+    response = api_client.post(
+        "/api/v1/user/meal",
+        json={"user_id": 999_999, "recipe_id": seeded_recipe.id},
+    )
+
+    assert response.status_code == 404
 
 
 def test_add_missing_recipe_to_user_raises_not_found(api_client, seeded_user):
-    with pytest.raises(RecipeNotFoundError):
-        api_client.post(
-            "/api/v1/user/meal",
-            json={"user_id": seeded_user.id, "recipe_id": 999_999},
-        )
+    response = api_client.post(
+        "/api/v1/user/meal",
+        json={"user_id": seeded_user.id, "recipe_id": 999_999},
+    )
+
+    assert response.status_code == 404
 
 
 def test_list_user_meals_returns_only_meals_from_given_day(
@@ -546,15 +550,16 @@ def test_add_user_meal_for_missing_recipe_does_not_touch_fridge(
 ):
     _add_fridge_product(db_session, seeded_user, seeded_product, 2, 100)
 
-    with pytest.raises(RecipeNotFoundError):
-        api_client.post(
-            "/api/v1/user/meal",
-            json={
-                "user_id": seeded_user.id,
-                "recipe_id": 999_999,
-                "consume_products": True,
-            },
-        )
+    response = api_client.post(
+        "/api/v1/user/meal",
+        json={
+            "user_id": seeded_user.id,
+            "recipe_id": 999_999,
+            "consume_products": True,
+        },
+    )
+
+    assert response.status_code == 404
 
     [fridge_product] = _fridge(db_session, seeded_user)
     assert fridge_product.quantity == 2

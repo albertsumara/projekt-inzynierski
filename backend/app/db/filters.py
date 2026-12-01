@@ -3,7 +3,7 @@ from typing import Any, TypeVar
 from sqlalchemy.orm import InstrumentedAttribute, Query
 from sqlalchemy.sql.elements import ColumnElement
 
-from app.schemas.filter import FilterOperator, NumberFilter
+from app.db.queries.common import FilterOperator, NumberFilter
 
 QueryResult = TypeVar("QueryResult")
 

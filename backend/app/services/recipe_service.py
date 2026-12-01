@@ -3,7 +3,7 @@ from sqlalchemy.orm import Session
 from app.db.repositories.recipe_repository import list_recipes
 from app.errors.recipe_errors import RecipeSortRequiresUserError
 from app.mappers import RecipeMapper
-from app.schemas.recipe import (
+from app.schemas.recipe.recipe import (
     ListRecipesRequest,
     ListRecipesResponse,
     RecipeSortField,

@@ -16,3 +16,7 @@ class InvalidImageSizeError(ImageError):
 
 class EmptyImageFileError(ImageError):
     """Raised when the uploaded image file is empty."""
+
+
+class ImageReadingError(ImageError):
+    """Raised when the file cannot be decoded as an image (unrecognized or corrupted data)."""

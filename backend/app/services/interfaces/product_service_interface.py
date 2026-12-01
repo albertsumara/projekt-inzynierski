@@ -1,12 +1,12 @@
 from abc import ABC, abstractmethod
 
-from app.schemas.product import (
+from app.schemas.product.product import (
     AddProductRequest,
     ListProductsResponse,
     ListProductsRequest,
     ProductResponse,
-    RecognizeProductResponse,
 )
+from app.schemas.product.recognition import RecognizeProductResponse
 from fastapi import UploadFile
 from sqlalchemy.orm import Session
 

@@ -33,6 +33,25 @@ def test_recognize_product_endpoint_uses_classifier_and_database(
     }
 
 
+@pytest.mark.parametrize(
+    ("field", "value", "detail"),
+    [
+        ("name", "Apple", "Product with this name already exists."),
+        ("id_ml", 7, "Product with this id_ml already exists."),
+    ],
+)
+def test_add_product_with_duplicate_value_raises_conflict(
+    api_client, seeded_product, field, value, detail
+):
+    payload = add_product_payload()
+    payload["product"][field] = value
+
+    response = api_client.post("/api/v1/product", json=payload)
+
+    assert response.status_code == 409
+    assert response.json()["detail"] == detail
+
+
 def test_add_product_persists_product_and_ingredients(api_client, db_session):
     create_response = api_client.post(
         "/api/v1/product",

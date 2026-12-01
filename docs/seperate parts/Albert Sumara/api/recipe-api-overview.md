@@ -154,7 +154,7 @@ Useful for "recipes with chicken" or "recipes using both of these".
 `name`, `time`, `difficulty`, `products_count`, `calories`, `protein`, `carbs`, `fat`, `total_weight`, `owned_products_count`.
 
 - `total_weight` is the summed weight of all ingredients in g / ml.
-- `owned_products_count` is the number of ingredients the user has. It **requires `user_id`**: sorting by it without `user_id` fails.
+- `owned_products_count` is the number of ingredients the user has. It **requires `user_id`**: sorting by it without `user_id` gives `400`.
 
 ### Recommended defaults
 
@@ -167,3 +167,15 @@ Useful for "recipes with chicken" or "recipes using both of these".
 | **Browse all** (no user context) | `{ "field": "name", "order": "asc" }` |
 
 Send `user_id` whenever the user is known, even when sorting by something else. It costs nothing extra and lets you show the owned / missing ingredients on every card.
+
+---
+
+## How it works on the backend
+
+A short description of what happens on the server, for orientation. The frontend does not need it to use the API.
+
+1. If the sort is `owned_products_count` and there is no `user_id`, the request is rejected with `400`.
+2. Nutrition and counts are calculated in the database for every recipe: for each ingredient `quantity × quantity_measurement` grams, multiplied by the product's values per 100 g, then summed.
+3. With `user_id`, a second calculation checks which recipe ingredients are in the user's fridge (in any amount) and gives `owned_product_ids` and `owned_products_count`.
+4. The filters and sorting are applied to these values in the same SQL query, so filtering by calories or sorting by owned products does not load all recipes into memory.
+5. Ingredients are loaded together with their products and returned with the recipe.

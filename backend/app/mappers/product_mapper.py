@@ -1,19 +1,16 @@
 from app.db.models import IngredientsDb, ProductDb
 from app.db.queries.product_query import ProductQuery, ProductSortColumn
-from app.schemas.ingredients import Ingredients
-from app.schemas.product import (
+from app.mappers.query_mapper import QueryMapper
+from app.schemas.product.ingredients import Ingredients
+from app.schemas.product.ingredients import Ingredients as IngredientsResponse
+from app.schemas.product.product import (
     AddProductRequest,
     ListProductsRequest,
     ListProductsResponse,
     ProductFilters,
     ProductResponse,
-    RecognizedProduct,
-    RecognizeProductResponse,
 )
-from app.schemas.product import (
-    Ingredients as IngredientsResponse,
-)
-from app.schemas.sort import SortOrder
+from app.schemas.product.recognition import RecognizedProduct, RecognizeProductResponse
 
 
 class ProductMapper:
@@ -25,14 +22,14 @@ class ProductMapper:
         return ProductQuery(
             id=filters.id,
             id_ml=filters.id_ml,
-            calories=filters.calories,
-            protein=filters.protein,
-            carbs=filters.carbs,
-            fat=filters.fat,
-            average_size=filters.average_size,
-            shelf_life=filters.shelf_life,
+            calories=QueryMapper.to_number_filter(filters.calories),
+            protein=QueryMapper.to_number_filter(filters.protein),
+            carbs=QueryMapper.to_number_filter(filters.carbs),
+            fat=QueryMapper.to_number_filter(filters.fat),
+            average_size=QueryMapper.to_number_filter(filters.average_size),
+            shelf_life=QueryMapper.to_number_filter(filters.shelf_life),
             sort_by=ProductSortColumn(sort.field.value) if sort else None,
-            sort_order=sort.order if sort else SortOrder.ASC,
+            sort_order=QueryMapper.to_sort_order(sort.order if sort else None),
         )
 
     @staticmethod

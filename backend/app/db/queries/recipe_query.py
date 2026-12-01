@@ -2,8 +2,7 @@ from dataclasses import dataclass
 from enum import Enum
 
 from app.db.models.recipe_db import RecipeDb, RecipeDifficulty
-from app.schemas.filter import NumberFilter
-from app.schemas.sort import SortOrder
+from app.db.queries.common import NumberFilter, SortOrder
 
 
 class RecipeSortColumn(str, Enum):

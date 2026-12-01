@@ -5,11 +5,13 @@ from sqlalchemy.orm import Session
 
 from app.db.repositories.product_repository import get_product_by_id
 from app.db.repositories.recipe_repository import get_recipe_products
+from app.db.repositories.user_goal_repository import get_active_users_goal
 from app.db.repositories.user_repository import (
     add_users_meal,
     add_users_product,
     delete_users_meal,
     delete_users_product,
+    get_user_by_id,
     get_users_meal_by_id,
     get_users_products_by_ids,
     get_users_products_by_product_ids,
@@ -21,19 +23,22 @@ from app.errors.recipe_errors import RecipeNotFoundError
 from app.errors.user_errors import (
     UserDbError,
     UserNotFoundError,
+    UsersGoalNotFoundError,
     UsersMealNotFoundError,
     UsersProductNotFoundError,
 )
 from app.mappers import UserMapper
-from app.schemas.user import (
+from app.schemas.user.user_meal import (
     AddMealToUserRequest,
-    AddProductToUserRequest,
     ListUsersMealsRequest,
     ListUsersMealsResponse,
-    ListUsersProductsRequest,
-    ListUsersProductsResponse,
     RemoveUsersMealRequest,
     UsersMeal,
+)
+from app.schemas.user.user_product import (
+    AddProductToUserRequest,
+    ListUsersProductsRequest,
+    ListUsersProductsResponse,
 )
 from app.services.interfaces.products_consumption_service_interface import (
     ProductsConsumptionServiceInterface,
@@ -92,6 +97,7 @@ class UserService(UserServiceInterface):
             raise UsersProductNotFoundError("User's product not found.")
 
     def add_users_meal(self, request: AddMealToUserRequest, db: Session) -> UsersMeal:
+        self._require_goal(db, request.user_id)
         new_meal_to_user = UserMapper.to_add_users_meal(request)
 
         consumption = None
@@ -163,3 +169,13 @@ class UserService(UserServiceInterface):
             )
 
         delete_users_meal(db, users_meal, recreated_products)
+
+    @staticmethod
+    def _require_goal(db: Session, user_id: int) -> None:
+        """Meals can only be added once the user has set a nutrition goal."""
+        if get_user_by_id(db, user_id) is None:
+            raise UserNotFoundError("User not found.")
+        if get_active_users_goal(db, user_id) is None:
+            raise UsersGoalNotFoundError(
+                "User's goal not found. Set a goal before adding meals."
+            )

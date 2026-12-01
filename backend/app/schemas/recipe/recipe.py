@@ -2,9 +2,9 @@ from enum import Enum
 
 from pydantic import BaseModel, Field
 
-from app.schemas.filter import NumberFilter
-from app.schemas.measurement import MeasurementUnit
-from app.schemas.sort import SortOrder
+from app.schemas.common.filter import NumberFilter
+from app.schemas.common.measurement import MeasurementUnit
+from app.schemas.common.sort import SortOrder
 
 
 class RecipeDifficulty(str, Enum):

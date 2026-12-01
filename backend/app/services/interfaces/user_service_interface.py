@@ -1,13 +1,15 @@
 from abc import ABC, abstractmethod
 
-from app.schemas.user import (
+from app.schemas.user.user_meal import (
     AddMealToUserRequest,
-    AddProductToUserRequest,
     ListUsersMealsRequest,
     ListUsersMealsResponse,
+    RemoveUsersMealRequest,
+)
+from app.schemas.user.user_product import (
+    AddProductToUserRequest,
     ListUsersProductsRequest,
     ListUsersProductsResponse,
-    RemoveUsersMealRequest,
 )
 from sqlalchemy.orm import Session
 

@@ -136,6 +136,22 @@ Adds a product to the catalog. Mostly for admin and testing use. Regular users p
 ```
 
 - `measurement_type` is optional and defaults to `weight`.
-- `name` and `id_ml` must be unique.
+- `name` and `id_ml` must be unique. A duplicate of either gives `409`.
 
 **Response `200`:** the created product object.
+
+---
+
+## How it works on the backend
+
+A short description of what happens on the server, for orientation. The frontend does not need it to use the API.
+
+**Photo recognition** (`POST /product/recognize`)
+1. The file is checked: not empty, at most 8 MB, an allowed type (JPEG, including `.jfif` files, PNG, WEBP) and readable as an image. Otherwise `400`.
+2. The image is converted to RGB and passed to the image model. The model has two outputs: general ImageNet classes and the project's own product classes. ImageNet classes are mapped to the project's classes.
+3. The 3 results with the highest confidence are kept.
+4. Each result has a model class id (`id_ml`). The backend looks up the catalog product with that `id_ml` and returns its `id` and name. Results without a matching product are skipped.
+
+**Catalog** (`POST /products`, `GET /product/{id}`, `POST /product`)
+1. Listing: the filters and sorting from the request are turned into one SQL query on products joined with their nutrition values.
+2. Adding: the product and its nutrition values are saved in one transaction. A duplicate name or `id_ml` is reported as `409`.

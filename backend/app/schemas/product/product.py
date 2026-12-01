@@ -1,27 +1,11 @@
 from enum import Enum
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel
 
 from app.db.models.product_db import MeasurementType
-from app.schemas.filter import NumberFilter
-from app.schemas.ingredients import Ingredients
-from app.schemas.sort import SortOrder
-
-
-class Recognition(BaseModel):
-    id_ml: int
-    confidence: float = Field(ge=0.0, le=1.0)
-
-
-class RecognizedProduct(BaseModel):
-    id: int
-    name: str
-    confidence: float = Field(ge=0.0, le=1.0)
-
-
-class RecognizeProductResponse(BaseModel):
-    filename: str
-    recognitions: list[RecognizedProduct]
+from app.schemas.common.filter import NumberFilter
+from app.schemas.common.sort import SortOrder
+from app.schemas.product.ingredients import Ingredients
 
 
 class Product(BaseModel):

@@ -5,12 +5,12 @@ from PIL import Image, UnidentifiedImageError
 
 from app.errors.image_errors import (
     EmptyImageFileError,
-    ImageError,
+    ImageReadingError,
     InvalidImageContentTypeError,
     InvalidImageFormatError,
     InvalidImageSizeError,
 )
-from app.schemas.product import Recognition
+from app.schemas.product.recognition import Recognition
 from app.services.interfaces.image_service_interface import ImageServiceInterface
 
 MAX_IMAGE_SIZE = 8 * 1024 * 1024
@@ -23,10 +23,6 @@ ALLOWED_CONTENT_TYPES = {
 }
 
 ALLOWED_FORMATS = {"JPEG", "PNG", "WEBP", "JFIF"}
-
-
-class InvalidImageError(ImageError):
-    pass
 
 
 class ImageService(ImageServiceInterface):
@@ -67,4 +63,6 @@ class ImageService(ImageServiceInterface):
                 return image.convert("RGB")
 
         except (UnidentifiedImageError, OSError) as exc:
-            raise InvalidImageError("The image file is invalid or corrupted.") from exc
+            raise ImageReadingError(
+                "The image file could not be read. It may be corrupted."
+            ) from exc

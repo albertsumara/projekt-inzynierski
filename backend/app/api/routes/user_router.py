@@ -1,27 +1,55 @@
 from datetime import date as Date
 from typing import Annotated
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session
 
 from app.db.database import get_db
-from app.schemas.user import (
+from app.schemas.user.user_goal import (
+    GetUsersGoalRequest,
+    SetUsersGoalRequest,
+    UsersGoal,
+    UsersGoalProposal,
+    UsersGoalProposalRequest,
+)
+from app.schemas.user.user_meal import (
     AddMealToUserRequest,
-    AddProductToUserRequest,
     ListUsersMealsRequest,
     ListUsersMealsResponse,
-    ListUsersProductsRequest,
-    ListUsersProductsResponse,
     RemoveUsersMealRequest,
     UsersMeal,
 )
+from app.schemas.user.user_product import (
+    AddProductToUserRequest,
+    ListUsersProductsRequest,
+    ListUsersProductsResponse,
+)
+from app.schemas.user.user_profile import SetUsersProfileRequest, UsersProfile
+from app.schemas.user.user_summary import GetUsersSummaryRequest, UsersSummaryResponse
+from app.schemas.user.user_weight import (
+    AddUsersWeightRequest,
+    EditUsersWeightRequest,
+    UsersProgressResponse,
+    UsersWeight,
+)
+from app.services.interfaces.user_goal_service_interface import (
+    UserGoalServiceInterface,
+)
 from app.services.interfaces.user_service_interface import UserServiceInterface
+from app.services.user_goal_service import UserGoalService
 from app.services.user_service import UserService
 
 
 class UserRouter:
-    def __init__(self, service: UserServiceInterface | None = None):
+    def __init__(
+        self,
+        service: UserServiceInterface | None = None,
+        goal_service: UserGoalServiceInterface | None = None,
+    ):
         self.service = service if service is not None else UserService()
+        self.goal_service = (
+            goal_service if goal_service is not None else UserGoalService()
+        )
         self.router = APIRouter()
 
         self.router.post("/user/product", status_code=201)(self.add_users_product)
@@ -46,6 +74,44 @@ class UserRouter:
             "/user/meal/{users_meal_id}",
             status_code=204,
         )(self.remove_users_meal)
+        self.router.put(
+            "/user/profile",
+            response_model=UsersProfile,
+        )(self.set_users_profile)
+        self.router.get(
+            "/user/profile",
+            response_model=UsersProfile,
+        )(self.get_users_profile)
+        self.router.post(
+            "/user/goal/proposal",
+            response_model=UsersGoalProposal,
+        )(self.propose_users_goal)
+        self.router.post(
+            "/user/goal",
+            status_code=201,
+            response_model=UsersGoal,
+        )(self.set_users_goal)
+        self.router.get(
+            "/user/goal",
+            response_model=UsersGoal,
+        )(self.get_users_goal)
+        self.router.post(
+            "/user/weight",
+            status_code=201,
+            response_model=UsersWeight,
+        )(self.add_users_weight)
+        self.router.put(
+            "/user/weight/{users_weight_id}",
+            response_model=UsersWeight,
+        )(self.edit_users_weight)
+        self.router.get(
+            "/user/progress",
+            response_model=UsersProgressResponse,
+        )(self.get_users_progress)
+        self.router.get(
+            "/user/summary",
+            response_model=UsersSummaryResponse,
+        )(self.get_users_summary)
 
     def add_users_product(
         self,
@@ -95,6 +161,72 @@ class UserRouter:
     ):
         request = ListUsersMealsRequest(user_id=user_id, date=date)
         return self.service.list_users_meals(request, db)
+
+    def set_users_profile(
+        self,
+        request: SetUsersProfileRequest,
+        db: Annotated[Session, Depends(get_db)],
+    ):
+        return self.goal_service.set_users_profile(request, db)
+
+    def get_users_profile(
+        self,
+        user_id: int,
+        db: Annotated[Session, Depends(get_db)],
+    ):
+        return self.goal_service.get_users_profile(user_id, db)
+
+    def propose_users_goal(
+        self,
+        request: UsersGoalProposalRequest,
+        db: Annotated[Session, Depends(get_db)],
+    ):
+        return self.goal_service.propose_users_goal(request, db)
+
+    def set_users_goal(
+        self,
+        request: SetUsersGoalRequest,
+        db: Annotated[Session, Depends(get_db)],
+    ):
+        return self.goal_service.set_users_goal(request, db)
+
+    def get_users_goal(
+        self,
+        user_id: int,
+        db: Annotated[Session, Depends(get_db)],
+        date: Date | None = None,
+    ):
+        request = GetUsersGoalRequest(user_id=user_id, date=date)
+        return self.goal_service.get_users_goal(request, db)
+
+    def add_users_weight(
+        self,
+        request: AddUsersWeightRequest,
+        db: Annotated[Session, Depends(get_db)],
+    ):
+        return self.goal_service.add_users_weight(request, db)
+
+    def edit_users_weight(
+        self,
+        users_weight_id: int,
+        request: EditUsersWeightRequest,
+        db: Annotated[Session, Depends(get_db)],
+    ):
+        return self.goal_service.edit_users_weight(users_weight_id, request, db)
+
+    def get_users_progress(
+        self,
+        user_id: int,
+        db: Annotated[Session, Depends(get_db)],
+    ):
+        return self.goal_service.get_users_progress(user_id, db)
+
+    def get_users_summary(
+        self,
+        request: Annotated[GetUsersSummaryRequest, Query()],
+        db: Annotated[Session, Depends(get_db)],
+    ):
+        return self.goal_service.get_users_summary(request, db)
 
     def get_router(self) -> APIRouter:
         return self.router
