@@ -194,6 +194,12 @@ export async function editUserWeight(usersWeightId, weightKg) {
   });
 }
 
+export async function removeUserWeight(usersWeightId) {
+  return apiRequest(`/user/weight/${usersWeightId}`, {
+    method: "DELETE",
+  });
+}
+
 export async function getUserProgress(userId) {
   return apiRequest("/user/progress", {
     query: { user_id: userId },

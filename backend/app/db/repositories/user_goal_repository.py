@@ -119,6 +119,15 @@ def save_users_weight(db: Session, users_weight: UsersWeightsDb) -> UsersWeights
         raise
 
 
+def delete_users_weight(db: Session, users_weight: UsersWeightsDb) -> None:
+    try:
+        db.delete(users_weight)
+        db.commit()
+    except SQLAlchemyError:
+        db.rollback()
+        raise
+
+
 def get_users_weight(db: Session, users_weight_id: int) -> UsersWeightsDb | None:
     return db.get(UsersWeightsDb, users_weight_id)
 

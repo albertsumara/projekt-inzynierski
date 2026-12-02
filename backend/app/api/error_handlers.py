@@ -16,6 +16,7 @@ from app.errors.user_errors import (
     UsersProductNotFoundError,
     UsersProfileNotFoundError,
     UsersSummaryRangeError,
+    UsersWeightAlreadyExistsError,
     UsersWeightNotFoundError,
 )
 
@@ -49,6 +50,10 @@ ERROR_RESPONSES: dict[type[Exception], tuple[int, str]] = {
     UsersGoalConflictError: (
         status.HTTP_409_CONFLICT,
         "The goal was changed by another request. Try again.",
+    ),
+    UsersWeightAlreadyExistsError: (
+        status.HTTP_409_CONFLICT,
+        "Today's weight is already saved. Edit the existing entry instead.",
     ),
     UsersSummaryRangeError: (
         status.HTTP_400_BAD_REQUEST,

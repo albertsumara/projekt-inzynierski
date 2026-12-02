@@ -17,8 +17,9 @@ General conventions (filters, sorting, errors) are in [README.md](README.md). Un
 | `POST` | `/user/goal/proposal` | Calculate suggested calories and macros (saves nothing) |
 | `POST` | `/user/goal` | Save a goal |
 | `GET` | `/user/goal?user_id=1&date=YYYY-MM-DD` | The goal valid today or on a given day |
-| `POST` | `/user/weight` | Weigh-in for today |
+| `POST` | `/user/weight` | Weigh-in for today (once a day) |
 | `PUT` | `/user/weight/{users_weight_id}` | Correct a weight from the history |
+| `DELETE` | `/user/weight/{users_weight_id}` | Delete a weight from the history |
 | `GET` | `/user/progress?user_id=1` | All goals and weights, for charts |
 | `GET` | `/user/summary?user_id=1&date_from=…&date_to=…` | Eaten vs goal, per day |
 
@@ -427,7 +428,7 @@ Saves a goal. The body is the proposal request plus the limits the user accepted
 - The backend **saves the numbers exactly as sent** and does not calculate them again. The user has the last word.
 - The previous goal is closed (`valid_to` = now) and the new one starts (`valid_from` = now). Old goals are kept for the history.
 - A user has **at most one active goal**. The database enforces it.
-- **`weight_kg` is also saved as today's weigh-in**, the same as [`POST /user/weight`](#post-userweight). If today already has an entry, its weight is overwritten (same `id`). The goal and the weight are saved in one transaction, so the frontend does not need to send a separate weigh-in when setting a goal.
+- **`weight_kg` is also saved as today's weigh-in**, so [`POST /user/weight`](#post-userweight) gives `409` for the rest of the day. If today already has an entry, its weight is overwritten (same `id`): the once-a-day limit does not apply to saving a goal. The goal and the weight are saved in one transaction, so the frontend does not need to send a separate weigh-in when setting a goal.
 - Requires a profile, otherwise `404`.
 - `409` when another request changed the goal at the same moment (e.g. a double click). Sending the request again is safe.
 
@@ -485,18 +486,19 @@ Returns the goal that was valid on the given day. Without `date`, today's goal.
 
 ## Weight
 
-There are two different actions, with two endpoints:
+There are three different actions, with three endpoints:
 
-| | Weigh-in | Correction |
-|---|---|---|
-| Endpoint | `POST /user/weight` | `PUT /user/weight/{users_weight_id}` |
-| Day | always **today** | any day from the history |
-| When the day already has an entry | overwritten | – |
-| Typical place in the UI | "Update weight" button | Edit icon in the weight history |
+| | Weigh-in | Correction | Deletion |
+|---|---|---|---|
+| Endpoint | `POST /user/weight` | `PUT /user/weight/{users_weight_id}` | `DELETE /user/weight/{users_weight_id}` |
+| Day | always **today** | any day from the history | any day from the history |
+| Limit | **once a day** | none | none |
+| When the day already has an entry | `409`, nothing is changed | the entry is updated | the entry is deleted |
+| Typical place in the UI | "Update weight" button | Edit icon in the weight history | Delete icon in the weight history |
 
-There is at most **one entry per day**. The day is a **UTC** calendar day. Neither action changes the goal.
+There is at most **one entry per day**. The day is a **UTC** calendar day. None of the actions changes the goal.
 
-Saving a goal ([`POST /user/goal`](#post-usergoal)) also adds a weigh-in for today with the goal's `weight_kg`, or overwrites today's entry. The weight history therefore always starts on the day the first goal was set.
+Saving a goal ([`POST /user/goal`](#post-usergoal)) also adds a weigh-in for today with the goal's `weight_kg`, or overwrites today's entry. The weight history therefore has an entry for the day the first goal was set, unless the user deletes it.
 
 ### `POST /user/weight`
 
@@ -504,7 +506,7 @@ Saving a goal ([`POST /user/goal`](#post-usergoal)) also adds a weigh-in for tod
 { "user_id": 1, "weight_kg": 83.4 }
 ```
 
-- Saves the weight for today. A second weigh-in on the same day replaces the first one (same `id`).
+- Saves the weight for today. It works **once a day**: if today already has an entry (from a weigh-in or from saving a goal), the response is `409` and the entry is not changed. To change it, use [`PUT /user/weight/{users_weight_id}`](#put-userweightusers_weight_id). Deleting today's entry makes a new weigh-in possible.
 - Works without a profile or a goal. Unknown `user_id` gives `404`.
 - **The goal is not changed** and no new calories or macros are calculated.
 
@@ -525,13 +527,23 @@ Saving a goal ([`POST /user/goal`](#post-usergoal)) also adds a weigh-in for tod
 
 ### `PUT /user/weight/{users_weight_id}`
 
-Corrects an entry, e.g. a typo. Today's entry can be corrected too.
+Corrects an entry, e.g. a typo. Today's entry can be corrected too. There is no limit on the number of corrections.
 
 ```json
 { "weight_kg": 78.6 }
 ```
 
 **Response `200`:** the corrected entry, the same shape as above. Unknown id gives `404`.
+
+### `DELETE /user/weight/{users_weight_id}`
+
+Deletes an entry from the history. It cannot be undone, so ask the user to confirm first.
+
+- Works for any day, including today. After deleting today's entry, `POST /user/weight` works again on the same day.
+- **The goal is not changed**, also when the entry was saved together with a goal: the goal keeps its own `weight_kg`.
+- When a goal ends, the automatic switch to `maintain` uses the latest remaining weigh-in made after the goal was set, otherwise the `weight_kg` sent with the goal (see the note under [Goal](#goal)).
+
+**Response `204`:** no body. Unknown id gives `404`.
 
 ---
 
@@ -548,7 +560,7 @@ All goals and weights of the user, oldest first. For the weight chart with the g
 }
 ```
 
-Use `date` for the weight axis. Use `id` for the edit action in the history list.
+Use `date` for the weight axis. Use `id` for the edit and delete actions in the history list.
 
 A user without any goals or weights, or an unknown `user_id`, gets `200` with two empty lists, not `404`.
 
@@ -653,8 +665,8 @@ A short description of what happens on the server, for orientation. The frontend
 4. Before reading goals, the backend checks whether the active goal's `target_date` has passed and, if so, switches it to `maintain` using the last weight the user entered (see the note under [Goal](#goal)).
 
 **Weight**
-1. A weigh-in looks for today's entry and updates it, or creates one. The database allows one entry per user per day. Saving a goal does the same with the goal's `weight_kg`.
-2. A correction only updates the given entry. Neither action touches the goal.
+1. A weigh-in creates today's entry, or is rejected with `409` if there is one. The database allows one entry per user per day, so of two requests arriving at once only one succeeds. Saving a goal is the exception: it creates today's entry or overwrites it with the goal's `weight_kg`.
+2. A correction only updates the given entry, and a deletion only removes it. None of the actions touches the goal.
 
 **Daily summary**
 1. One SQL query sums the nutrition of the meals per day (recipe totals × meal quantity).

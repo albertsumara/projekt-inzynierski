@@ -6,6 +6,7 @@ import {
   getUserProfile,
   getUserProgress,
   proposeUserGoal,
+  removeUserWeight,
   setUserGoal,
   setUserProfile,
 } from "../api/userApi";
@@ -81,6 +82,8 @@ export default function ProfileGoalsWeightPage({ onGoalStatusChange }) {
   const [editingWeightId, setEditingWeightId] = useState(null);
   const [editingWeightVal, setEditingWeightVal] = useState("");
   const [savingWeightEdit, setSavingWeightEdit] = useState(false);
+  const [weightToDelete, setWeightToDelete] = useState(null);
+  const [deletingWeight, setDeletingWeight] = useState(false);
 
   const [reloadTick, setReloadTick] = useState(0);
 
@@ -364,8 +367,16 @@ export default function ProfileGoalsWeightPage({ onGoalStatusChange }) {
     }
   };
 
+  const hasWeightToday = (progress.users_weights || []).some(
+    (entry) => entry.date === todayUtc,
+  );
+
   const handleAddWeight = async (e) => {
     e.preventDefault();
+    if (hasWeightToday) {
+      setPageError("Dzisiejsza waga jest już zapisana. Użyj „Popraw” w historii, aby ją zmienić.");
+      return;
+    }
     const val = Number(newWeightInput);
     if (!Number.isFinite(val) || val <= 20 || val >= 400) {
       setPageError("Podaj poprawną wagę w przedziale 20–400 kg (maks. 2 miejsca po przecinku).");
@@ -409,6 +420,21 @@ export default function ProfileGoalsWeightPage({ onGoalStatusChange }) {
       setPageError(err.message || "Nie udało się poprawić wpisu wagi.");
     } finally {
       setSavingWeightEdit(false);
+    }
+  };
+
+  const handleDeleteWeight = async () => {
+    setDeletingWeight(true);
+    setPageError(null);
+    try {
+      await removeUserWeight(weightToDelete.id);
+      setStatusMessage("Usunięto wpis z historii wagi.");
+      loadAll();
+    } catch (err) {
+      setPageError(err.message || "Nie udało się usunąć wpisu wagi.");
+    } finally {
+      setDeletingWeight(false);
+      setWeightToDelete(null);
     }
   };
 
@@ -960,7 +986,10 @@ export default function ProfileGoalsWeightPage({ onGoalStatusChange }) {
           <div>
             <h2 className="card-title">⚖️ Historia wagi i postępy</h2>
             <p className="small muted">
-              Dodaj dzisiejsze ważenie lub popraw dowolny wpis w historii. Ważenie nie zmienia aktywnego celu.
+              {hasWeightToday
+                ? "Dzisiejsza waga jest już zapisana. Kolejne ważenie dodasz jutro, a istniejące wpisy możesz poprawić lub usunąć w historii."
+                : "Dodaj dzisiejsze ważenie (raz dziennie) albo popraw lub usuń dowolny wpis w historii."}{" "}
+              Ważenie nie zmienia aktywnego celu.
             </p>
           </div>
 
@@ -975,12 +1004,13 @@ export default function ProfileGoalsWeightPage({ onGoalStatusChange }) {
               value={newWeightInput}
               onChange={(e) => setNewWeightInput(e.target.value)}
               style={{ width: 185 }}
+              disabled={hasWeightToday || savingWeight}
               required
             />
             <button
               type="submit"
               className="btn btn-primary"
-              disabled={savingWeight}
+              disabled={hasWeightToday || savingWeight}
             >
               {savingWeight ? "Zapisywanie..." : "+ Zapisz ważenie"}
             </button>
@@ -1055,16 +1085,25 @@ export default function ProfileGoalsWeightPage({ onGoalStatusChange }) {
                             </button>
                           </div>
                         ) : (
-                          <button
-                            type="button"
-                            className="btn btn-ghost btn-sm"
-                            onClick={() => {
-                              setEditingWeightId(entry.id);
-                              setEditingWeightVal(String(entry.weight_kg));
-                            }}
-                          >
-                            ✏️ Popraw
-                          </button>
+                          <div className="row" style={{ justifyContent: "flex-end" }}>
+                            <button
+                              type="button"
+                              className="btn btn-ghost btn-sm"
+                              onClick={() => {
+                                setEditingWeightId(entry.id);
+                                setEditingWeightVal(String(entry.weight_kg));
+                              }}
+                            >
+                              ✏️ Popraw
+                            </button>
+                            <button
+                              type="button"
+                              className="btn btn-danger btn-sm"
+                              onClick={() => setWeightToDelete(entry)}
+                            >
+                              🗑 Usuń
+                            </button>
+                          </div>
                         )}
                       </td>
                     </tr>
@@ -1115,6 +1154,43 @@ export default function ProfileGoalsWeightPage({ onGoalStatusChange }) {
             </table>
           </div>
         </section>
+      )}
+
+      {weightToDelete && (
+        <div
+          className="modal-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="delete-weight-modal-title"
+        >
+          <div className="modal-panel" style={{ maxWidth: 440 }}>
+            <h3 id="delete-weight-modal-title" className="card-title">
+              Usunąć ważenie?
+            </h3>
+            <p className="muted">
+              Wpis z dnia <strong>{formatDatePl(weightToDelete.date)}</strong> (
+              <strong>{formatNumber(weightToDelete.weight_kg, 2)} kg</strong>) zostanie trwale usunięty z historii. Tej operacji nie można cofnąć. Aktywny cel się nie zmieni.
+            </p>
+            <div className="row" style={{ justifyContent: "flex-end" }}>
+              <button
+                type="button"
+                className="btn btn-secondary"
+                onClick={() => setWeightToDelete(null)}
+                disabled={deletingWeight}
+              >
+                Anuluj
+              </button>
+              <button
+                type="button"
+                className="btn btn-danger"
+                onClick={handleDeleteWeight}
+                disabled={deletingWeight}
+              >
+                {deletingWeight ? "Usuwanie..." : "Tak, usuń"}
+              </button>
+            </div>
+          </div>
+        </div>
       )}
 
       {confirmDeviationModal && (

@@ -34,5 +34,9 @@ class UsersWeightNotFoundError(UserDbError):
     """Raised when a user's weight entry with the given ID does not exist."""
 
 
+class UsersWeightAlreadyExistsError(UserDbError):
+    """Raised when the user already has a weight entry for today."""
+
+
 class UsersSummaryRangeError(UserError):
     """Raised when the requested summary date range is invalid."""

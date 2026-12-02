@@ -75,6 +75,9 @@ function buildFriendlyErrorMessage(status, detail) {
     return "Nie znaleziono żądanego zasobu w bazie danych.";
   }
   if (status === 409) {
+    if (typeof detail === "string" && detail.toLowerCase().includes("weight")) {
+      return "Dzisiejsza waga jest już zapisana. Odśwież stronę i użyj „Popraw” w historii, aby ją zmienić.";
+    }
     return "Wystąpił konflikt podczas zapisu danych (np. równoczesna zmiana lub duplikat). Spróbuj ponownie.";
   }
   if (status >= 500) {
