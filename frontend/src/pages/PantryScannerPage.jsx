@@ -40,6 +40,9 @@ const CATALOG_SORT_OPTIONS = [
   { value: "shelf_life:desc", label: "Najdłuższa trwałość" },
 ];
 
+// The best result is pre-selected only when it clearly beats the second one.
+const MIN_CONFIDENCE_LEAD = 0.15;
+
 export default function PantryScannerPage() {
   const [statusMessage, setStatusMessage] = useState(null);
   const [pageError, setPageError] = useState(null);
@@ -236,9 +239,11 @@ export default function PantryScannerPage() {
 
       const initSelected = {};
       const initQty = {};
-      const hasConfident = list.some((r) => r.confidence >= 0.6);
+      const hasClearLeader =
+        list.length === 1 ||
+        list[0].confidence - list[1].confidence >= MIN_CONFIDENCE_LEAD;
       list.forEach((r, idx) => {
-        initSelected[r.id] = hasConfident ? r.confidence >= 0.6 : idx === 0;
+        initSelected[r.id] = idx === 0 && hasClearLeader;
         initQty[r.id] = "1";
       });
       setSelectedRecIds(initSelected);
@@ -512,7 +517,8 @@ export default function PantryScannerPage() {
               </div>
 
               {recognitions.map((rec, idx) => {
-                const percent = Math.round(rec.confidence * 100);
+                // Rounded down, so the percentages never add up to more than 100.
+                const percent = Math.floor(Math.round(rec.confidence * 10000) / 100);
                 const isChecked = !!selectedRecIds[rec.id];
                 const catalogMatch = catalogById[rec.id];
                 const unitLabel = catalogMatch

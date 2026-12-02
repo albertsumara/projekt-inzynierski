@@ -58,8 +58,11 @@ def train_model():
     augmentation = tf.keras.Sequential(
         [
             layers.RandomFlip("horizontal"),
-            layers.RandomRotation(0.08),
-            layers.RandomZoom(0.1),
+            layers.RandomRotation(0.15),
+            layers.RandomZoom((-0.3, 0.3)),
+            layers.RandomTranslation(0.15, 0.15),
+            layers.RandomBrightness(0.2),
+            layers.RandomContrast(0.2),
         ]
     )
 
@@ -139,6 +142,7 @@ def train_model():
         validation_data=validation_ds,
         epochs=EPOCHS,
         callbacks=callbacks,
+        class_weight=_calculate_class_weights(class_names),
     )
 
     imagenet_output, features = feature_extractor(
@@ -160,6 +164,19 @@ def train_model():
 
     with open(CUSTOM_FOOD_INGREDIENTS_PATH, "w", encoding="utf-8") as ingredients_file:
         json.dump(ingredients_map, ingredients_file, ensure_ascii=False, indent=4)
+
+
+# calculates class weights, so smaller classes have the same impact on training
+def _calculate_class_weights(class_names):
+    class_counts = [
+        sum(1 for file in (TRAIN_DIR / class_name).iterdir() if file.is_file())
+        for class_name in class_names
+    ]
+    total = sum(class_counts)
+    return {
+        index: total / (len(class_names) * count)
+        for index, count in enumerate(class_counts)
+    }
 
 
 def prepare_new_custom_classes_data(new_class_names):

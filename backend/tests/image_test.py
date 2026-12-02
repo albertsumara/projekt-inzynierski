@@ -1,3 +1,5 @@
+from io import BytesIO
+
 import pytest
 from app.errors.image_errors import (
     EmptyImageFileError,
@@ -7,6 +9,7 @@ from app.errors.image_errors import (
     InvalidImageSizeError,
 )
 from app.services.image_service import MAX_IMAGE_SIZE, ImageService
+from PIL import Image
 from tests.helpers import DeterministicImageClassifier, create_image_bytes
 
 
@@ -22,6 +25,17 @@ def test_accepts_valid_jpeg(image_service):
 
     assert result.mode == "RGB"
     assert result.size == (100, 100)
+
+
+def test_applies_exif_rotation(image_service):
+    exif = Image.Exif()
+    exif[0x0112] = 6  # the image has to be rotated by 90 degrees to be upright
+    buffer = BytesIO()
+    Image.new("RGB", (100, 50)).save(buffer, format="JPEG", exif=exif)
+
+    result = image_service.load_image(buffer.getvalue(), "image/jpeg")
+
+    assert result.size == (50, 100)
 
 
 def test_accepts_valid_png(image_service):
