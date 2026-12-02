@@ -64,10 +64,54 @@
   "plum": "Śliwka",
   "red_grapes": "Czerwone winogrona",
   "tomatoe": "Pomidor",
+  "tomato": "Pomidor",
   "beef": "Wołowina",
   "bread": "Chleb",
   "chicken": "Kurczak",
   "fish": "Ryba",
   "pasta": "Makaron",
-  "pork": "Wieprzowina"
+  "pork": "Wieprzowina",
+  "goal_type": {
+    "lose": "Redukcja wagi",
+    "maintain": "Utrzymanie wagi",
+    "gain": "Przyrost masy"
+  },
+  "activity_level": {
+    "sedentary": "Siedzący (praca biurowa, brak treningów)",
+    "light": "Lekki (ćwiczenia 1–3 razy w tygodniu)",
+    "moderate": "Umiarkowany (ćwiczenia 3–5 razy w tygodniu)",
+    "active": "Aktywny (ćwiczenia 6–7 razy w tygodniu)",
+    "very_active": "Bardzo aktywny (ciężkie codzienne treningi lub praca fizyczna)"
+  },
+  "activity_level_short": {
+    "sedentary": "Siedzący",
+    "light": "Lekki",
+    "moderate": "Umiarkowany",
+    "active": "Aktywny",
+    "very_active": "Bardzo aktywny"
+  },
+  "gender": {
+    "male": "Mężczyzna",
+    "female": "Kobieta"
+  },
+  "difficulty": {
+    "easy": "Łatwy",
+    "medium": "Średni",
+    "hard": "Trudny"
+  },
+  "units": {
+    "pcs": "szt.",
+    "g": "g",
+    "ml": "ml"
+  },
+  "measurement_type": {
+    "countable": "Na sztuki (szt.)",
+    "weight": "Na wagę (g)",
+    "volume": "Na objętość (ml)"
+  },
+  "warnings": {
+    "adjustment_capped": "Docelowa data była zbyt blisko — deficyt lub nadwyżka kalorii zostały ograniczone do bezpiecznego poziomu, dlatego szacowana data osiągnięcia celu została przesunięta.",
+    "adjustment_raised": "Docelowa data jest odległa — zastosowano minimalny zalecany deficyt (100 kcal) lub nadwyżkę (150 kcal), dzięki czemu cel osiągniesz szybciej.",
+    "calories_floor": "Wyliczona kaloryczność była poniżej bezpiecznego minimum (1200 kcal dla kobiet, 1500 kcal dla mężczyzn) i została automatycznie podniesiona."
+  }
 }

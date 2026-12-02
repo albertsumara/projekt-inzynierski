@@ -104,6 +104,10 @@ class UserRouter:
             "/user/weight/{users_weight_id}",
             response_model=UsersWeight,
         )(self.edit_users_weight)
+        self.router.delete(
+            "/user/weight/{users_weight_id}",
+            status_code=204,
+        )(self.remove_users_weight)
         self.router.get(
             "/user/progress",
             response_model=UsersProgressResponse,
@@ -213,6 +217,13 @@ class UserRouter:
         db: Annotated[Session, Depends(get_db)],
     ):
         return self.goal_service.edit_users_weight(users_weight_id, request, db)
+
+    def remove_users_weight(
+        self,
+        users_weight_id: int,
+        db: Annotated[Session, Depends(get_db)],
+    ):
+        self.goal_service.remove_users_weight(users_weight_id, db)
 
     def get_users_progress(
         self,

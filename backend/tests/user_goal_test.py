@@ -406,7 +406,9 @@ def test_database_allows_only_one_active_goal_per_user(
 def test_add_users_weight_saves_weight_and_keeps_goal(
     api_client, db_session, seeded_user
 ):
-    api_client.post("/api/v1/user/goal", json=_goal_payload(seeded_user.id))
+    goal_before = api_client.get(
+        "/api/v1/user/goal", params={"user_id": seeded_user.id}
+    ).json()
 
     response = api_client.post(
         "/api/v1/user/weight",
@@ -423,7 +425,7 @@ def test_add_users_weight_saves_weight_and_keeps_goal(
     )
 
     goal = api_client.get("/api/v1/user/goal", params={"user_id": seeded_user.id})
-    assert goal.json()["calories"] == 2200  # the goal itself is not changed
+    assert goal.json() == goal_before  # the goal itself is not changed
 
 
 def test_add_users_weight_works_without_goal(api_client, seeded_user_without_profile):
@@ -444,9 +446,7 @@ def test_add_users_weight_for_missing_user_raises_not_found(api_client):
     assert response.json()["detail"] == "User not found."
 
 
-def test_add_users_weight_twice_a_day_overwrites_todays_entry(
-    api_client, db_session, seeded_user
-):
+def test_add_users_weight_twice_a_day_is_rejected(api_client, seeded_user):
     first = api_client.post(
         "/api/v1/user/weight", json={"user_id": seeded_user.id, "weight_kg": 78.4}
     ).json()
@@ -454,13 +454,50 @@ def test_add_users_weight_twice_a_day_overwrites_todays_entry(
         "/api/v1/user/weight", json={"user_id": seeded_user.id, "weight_kg": 77.9}
     )
 
-    assert second.status_code == 201
-    assert second.json()["id"] == first["id"]
-    assert second.json()["weight_kg"] == 77.9
-    assert second.json()["date"] == utc_today().isoformat()
-    assert (
-        db_session.query(UsersWeightsDb).filter_by(user_id=seeded_user.id).count() == 1
+    assert second.status_code == 409
+    weights = api_client.get(
+        "/api/v1/user/progress", params={"user_id": seeded_user.id}
+    ).json()["users_weights"]
+    assert [(w["id"], w["weight_kg"]) for w in weights] == [(first["id"], 78.4)]
+
+
+def test_add_users_weight_after_goal_set_today_is_rejected(api_client, seeded_user):
+    api_client.post("/api/v1/user/goal", json=_goal_payload(seeded_user.id))
+
+    response = api_client.post(
+        "/api/v1/user/weight", json={"user_id": seeded_user.id, "weight_kg": 76}
     )
+
+    assert response.status_code == 409
+
+
+def test_add_users_weight_concurrent_duplicate_is_rejected(
+    api_client, seeded_user, monkeypatch
+):
+    payload = {"user_id": seeded_user.id, "weight_kg": 78.4}
+    api_client.post("/api/v1/user/weight", json=payload)
+    # Simulates a second request that checked for today's entry too early.
+    monkeypatch.setattr(
+        "app.services.user_goal_service.get_users_weight_for_day",
+        lambda *_: None,
+    )
+
+    response = api_client.post("/api/v1/user/weight", json=payload)
+
+    assert response.status_code == 409
+
+
+def test_edit_todays_users_weight_is_not_limited(api_client, seeded_user):
+    weigh_in = api_client.post(
+        "/api/v1/user/weight", json={"user_id": seeded_user.id, "weight_kg": 78.4}
+    ).json()
+
+    for weight_kg in (78.1, 77.9):
+        response = api_client.put(
+            f"/api/v1/user/weight/{weigh_in['id']}", json={"weight_kg": weight_kg}
+        )
+        assert response.status_code == 200
+        assert response.json()["weight_kg"] == weight_kg
 
 
 def test_edit_users_weight_corrects_past_entry(api_client, db_session, seeded_user):
@@ -486,6 +523,59 @@ def test_edit_users_weight_corrects_past_entry(api_client, db_session, seeded_us
 
 def test_edit_missing_users_weight_raises_not_found(api_client):
     response = api_client.put("/api/v1/user/weight/999999", json={"weight_kg": 78})
+
+    assert response.status_code == 404
+    assert response.json()["detail"] == "User's weight not found."
+
+
+def test_remove_users_weight_deletes_only_given_entry(
+    api_client, db_session, seeded_user
+):
+    past_weight = UsersWeightsDb(
+        user_id=seeded_user.id,
+        weight_kg=Decimal("79.0"),
+        date=utc_today() - timedelta(days=10),
+    )
+    db_session.add(past_weight)
+    db_session.commit()
+    today = api_client.post(
+        "/api/v1/user/weight", json={"user_id": seeded_user.id, "weight_kg": 78.4}
+    ).json()
+
+    response = api_client.delete(f"/api/v1/user/weight/{past_weight.id}")
+
+    assert response.status_code == 204
+    progress = api_client.get(
+        "/api/v1/user/progress", params={"user_id": seeded_user.id}
+    ).json()
+    assert [w["id"] for w in progress["users_weights"]] == [today["id"]]
+
+
+def test_remove_todays_users_weight_keeps_goal_and_allows_new_weigh_in(
+    api_client, seeded_user
+):
+    goal = api_client.post(
+        "/api/v1/user/goal", json=_goal_payload(seeded_user.id)
+    ).json()
+    weights = api_client.get(
+        "/api/v1/user/progress", params={"user_id": seeded_user.id}
+    ).json()["users_weights"]
+
+    response = api_client.delete(f"/api/v1/user/weight/{weights[0]['id']}")
+
+    assert response.status_code == 204
+    active_goal = api_client.get(
+        "/api/v1/user/goal", params={"user_id": seeded_user.id}
+    ).json()
+    assert active_goal == goal
+    weigh_in = api_client.post(
+        "/api/v1/user/weight", json={"user_id": seeded_user.id, "weight_kg": 77}
+    )
+    assert weigh_in.status_code == 201
+
+
+def test_remove_missing_users_weight_raises_not_found(api_client):
+    response = api_client.delete("/api/v1/user/weight/999999")
 
     assert response.status_code == 404
     assert response.json()["detail"] == "User's weight not found."

@@ -84,7 +84,7 @@ All amounts are stored in grams or millilitres. For countable products, the weig
   ```
 - **`400 Bad Request`**: the request is valid but cannot be handled. The photo is not a valid image, or recipes are sorted by `owned_products_count` without `user_id`.
 - **`404 Not Found`**: something the request points to does not exist: the user, product, recipe, fridge entry, meal or weight entry, or the user has **no profile or goal yet**.
-- **`409 Conflict`**: a product with the same name or `id_ml` already exists (`POST /product`), or the goal was changed by another request at the same moment (`POST /user/goal`).
+- **`409 Conflict`**: a product with the same name or `id_ml` already exists (`POST /product`), the goal was changed by another request at the same moment (`POST /user/goal`), or today's weight is already saved (`POST /user/weight`).
 
 `400`, `404` and `409` have a short message in `detail`:
 

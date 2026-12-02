@@ -66,6 +66,10 @@ class UserGoalServiceInterface(ABC):
         pass
 
     @abstractmethod
+    def remove_users_weight(self, users_weight_id: int, db: Session) -> None:
+        pass
+
+    @abstractmethod
     def get_users_progress(self, user_id: int, db: Session) -> UsersProgressResponse:
         pass
 

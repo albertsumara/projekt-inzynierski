@@ -8,6 +8,7 @@ from app.db.models.users_goals_db import ACTIVE_GOAL_INDEX, GoalType, UsersGoals
 from app.db.models.users_profiles_db import UsersProfilesDb
 from app.db.repositories.user_goal_repository import (
     add_users_goal,
+    delete_users_weight,
     get_active_users_goal,
     get_latest_users_weight,
     get_users_goal_for_day,
@@ -28,6 +29,7 @@ from app.errors.user_errors import (
     UsersGoalNotFoundError,
     UsersProfileNotFoundError,
     UsersSummaryRangeError,
+    UsersWeightAlreadyExistsError,
     UsersWeightNotFoundError,
 )
 from app.mappers import UserGoalMapper
@@ -166,20 +168,22 @@ class UserGoalService(UserGoalServiceInterface):
 
     @staticmethod
     def add_users_weight(request: AddUsersWeightRequest, db: Session) -> UsersWeight:
-        """Saves today's weight. The goal is not touched and nothing is proposed."""
+        """Saves today's weight, once a day. The goal is not touched."""
         today = utc_today()
-        users_weight = get_users_weight_for_day(db, request.user_id, today)
-        if users_weight is None:
-            users_weight = UserGoalMapper.to_users_weight_db(request, today)
-        else:
-            users_weight.weight_kg = request.weight_kg
+        if get_users_weight_for_day(db, request.user_id, today) is not None:
+            raise UsersWeightAlreadyExistsError()
 
         try:
-            users_weight = save_users_weight(db, users_weight)
+            users_weight = save_users_weight(
+                db, UserGoalMapper.to_users_weight_db(request, today)
+            )
         except SQLAlchemyIntegrityError as e:
             raise_for_constraint(
                 e,
-                {"users_weights_id_user_fkey": UserNotFoundError},
+                {
+                    "users_weights_id_user_fkey": UserNotFoundError,
+                    "users_weights_id_user_date_key": UsersWeightAlreadyExistsError,
+                },
             )
             raise UserDbError("Database error.") from e
         return UserGoalMapper.to_users_weight(users_weight)
@@ -197,6 +201,15 @@ class UserGoalService(UserGoalServiceInterface):
 
         users_weight.weight_kg = request.weight_kg
         return UserGoalMapper.to_users_weight(save_users_weight(db, users_weight))
+
+    @staticmethod
+    def remove_users_weight(users_weight_id: int, db: Session) -> None:
+        """Deletes a weight entry from the history. The goal is not touched."""
+        users_weight = get_users_weight(db, users_weight_id)
+        if users_weight is None:
+            raise UsersWeightNotFoundError("User's weight not found.")
+
+        delete_users_weight(db, users_weight)
 
     def get_users_progress(self, user_id: int, db: Session) -> UsersProgressResponse:
         self._switch_expired_goal_to_maintenance(db, user_id, utc_today())
