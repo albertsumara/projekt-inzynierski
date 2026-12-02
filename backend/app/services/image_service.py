@@ -1,7 +1,7 @@
 from io import BytesIO
 
 from models.image_classifier import ImageClassifier
-from PIL import Image, UnidentifiedImageError
+from PIL import Image, ImageOps, UnidentifiedImageError
 
 from app.errors.image_errors import (
     EmptyImageFileError,
@@ -60,7 +60,8 @@ class ImageService(ImageServiceInterface):
                     raise InvalidImageFormatError("This image format is not supported.")
 
                 image.load()
-                return image.convert("RGB")
+                # Phones save rotation in EXIF. The model is trained on upright images.
+                return ImageOps.exif_transpose(image).convert("RGB")
 
         except (UnidentifiedImageError, OSError) as exc:
             raise ImageReadingError(

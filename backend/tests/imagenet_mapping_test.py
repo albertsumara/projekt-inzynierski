@@ -1,5 +1,6 @@
 import json
 
+import pytest
 from models.image_classifier import ImageClassifier
 from paths import (
     CUSTOM_FOOD_CLASSES_PATH,
@@ -78,3 +79,24 @@ def test_recipes_do_not_use_mapped_imagenet_products():
     }
 
     assert used_mapped_ids == set()
+
+
+@pytest.mark.parametrize(
+    "confidences, expected",
+    [
+        ([1.0, 0.6, 0.1], [0.7706, 0.2262, 0.0031]),
+        ([1.0, 1.0, 0.0], [0.5, 0.5, 0.0]),
+        ([0.9, 0.05, 0.05], [0.9, 0.05, 0.05]),
+        ([0.7, 0.15, 0.05], [0.7, 0.15, 0.05]),
+    ],
+)
+def test_limit_total_confidence(confidences, expected):
+    results = [
+        {"id_ml": index, "confidence": confidence}
+        for index, confidence in enumerate(confidences)
+    ]
+
+    limited = ImageClassifier._limit_total_confidence(results)
+
+    assert [r["id_ml"] for r in limited] == [0, 1, 2]
+    assert [r["confidence"] for r in limited] == pytest.approx(expected, abs=0.001)

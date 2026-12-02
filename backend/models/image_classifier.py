@@ -13,6 +13,8 @@ from PIL import Image
 
 dotenv.load_dotenv(ENV_CONFIGURATION_PATH)
 
+CONFIDENCE_SHARPENING = 2
+
 
 class ImageClassifier:
     def __init__(self) -> None:
@@ -106,11 +108,29 @@ class ImageClassifier:
         results = self._recognize_imagenet_classes(imagenet_probabilities[0])
         results.extend(self._recognize_custom_classes(custom_probabilities[0]))
         results = self._map_to_custom_classes(results)
-        return sorted(
+        top_results = sorted(
             results,
             key=lambda result: result["confidence"],
             reverse=True,
         )[:3]
+        return self._limit_total_confidence(top_results)
+
+    # used for scale outputs from models, bcs output from twq models is over 100%.
+    @staticmethod
+    def _limit_total_confidence(
+        results: list[dict[str, int | float]],
+    ) -> list[dict[str, int | float]]:
+        total = sum(float(result["confidence"]) for result in results)
+        if total <= 1:
+            return results
+
+        gamma = 1 + CONFIDENCE_SHARPENING * (total - 1)
+        powered = [float(result["confidence"]) ** gamma for result in results]
+        powered_total = sum(powered)
+        return [
+            {**result, "confidence": round(value / powered_total, 4)}
+            for result, value in zip(results, powered)
+        ]
 
     # used for mapping imagenet class to custom classes
     def _map_to_custom_classes(

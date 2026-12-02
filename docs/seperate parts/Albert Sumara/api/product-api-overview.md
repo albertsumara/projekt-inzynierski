@@ -57,17 +57,17 @@ const response = await fetch(`${API}/product/recognize`, { method: "POST", body:
 {
   "filename": "fridge.jpg",
   "recognitions": [
-    { "id": 3, "name": "Apple", "confidence": 0.91 },
-    { "id": 8, "name": "Pear", "confidence": 0.47 }
+    { "id": 3, "name": "Apple", "confidence": 0.76 },
+    { "id": 8, "name": "Pear", "confidence": 0.24 }
   ]
 }
 ```
 
 - `id` is the catalog product id. Pass it as `product_id` when adding the product to the fridge.
-- `confidence` is between `0` and `1`.
+- `confidence` is between `0` and `1`. The confidences in one response add up to at most `1` (apart from rounding), see [Confidence scaling](#confidence-scaling).
 - If the file is not a valid image, the response is `400`.
 
-**Suggested UI:** show the recognised products as a checklist, sorted by `confidence` descending. Pre-select the ones above a threshold (e.g. `0.6`) and let the user untick mistakes and add missing products by hand (see `POST /products` below). Then add the accepted ones to the fridge with `POST /user/product`, one request per product.
+**Suggested UI:** show the recognised products as a checklist, sorted by `confidence` descending. Pre-select the first one when it clearly beats the second (e.g. by at least `0.15`) and let the user untick mistakes and add missing products by hand (see `POST /products` below). Then add the accepted ones to the fridge with `POST /user/product`, one request per product.
 
 ## `POST /products`
 
@@ -149,8 +149,36 @@ A short description of what happens on the server, for orientation. The frontend
 **Photo recognition** (`POST /product/recognize`)
 1. The file is checked: not empty, at most 8 MB, an allowed type (JPEG, including `.jfif` files, PNG, WEBP) and readable as an image. Otherwise `400`.
 2. The image is converted to RGB and passed to the image model. The model has two outputs: general ImageNet classes and the project's own product classes. ImageNet classes are mapped to the project's classes.
-3. The 3 results with the highest confidence are kept.
+3. The 3 results with the highest confidence are kept and, if needed, scaled (see [Confidence scaling](#confidence-scaling)).
 4. Each result has a model class id (`id_ml`). The backend looks up the catalog product with that `id_ml` and returns its `id` and name. Results without a matching product are skipped.
+
+### Confidence scaling
+
+The two model outputs are separate softmaxes. Each of them adds up to 100% on its own, so the 3 best results taken from both can add up to more than 100%, e.g. 100% and 100%. The results are then scaled so that they add up to 100%:
+
+```
+sum = p1 + p2 + p3
+if sum <= 1: no change
+
+γ  = 1 + k × (sum − 1),  k = 2
+p' = p^γ / (p1^γ + p2^γ + p3^γ)
+```
+
+The more the sum exceeds 100%, the higher `γ` and the more is taken from the weaker results, so a clear advantage of the best result is kept.
+
+| Before | Sum | After | Comment |
+|---|---|---|---|
+| 90 / 5 / 5 | 100 | 90 / 5 / 5 | not above 100%, no change |
+| 40 / 20 / 10 | 70 | 40 / 20 / 10 | a low sum is never scaled up |
+| 95 / 10 / 5 | 110 | 91 / 6 / 3 | small correction |
+| 100 / 60 / 10 | 170 | 77 / 23 / 0 | the advantage is kept (plain division by the sum gives 59 / 35 / 6) |
+| 100 / 100 / 0 | 200 | 50 / 50 / 0 | a tie stays a tie |
+| 40 / 40 / 40 | 120 | 33 / 33 / 33 | a tie stays a tie |
+
+- The order of the results never changes and there is no jump at 100%: for a sum just above it, `γ` is close to 1.
+- `k` (`CONFIDENCE_SHARPENING` in `models/image_classifier.py`) sets how strongly the advantage is kept. With `k = 0` it is plain division by the sum. Values above about 2.1 can raise the best result above its original confidence.
+- The scaling happens before results without a matching product are skipped, so the returned values can add up to less than 100%.
+- It is a heuristic for showing the results, not a calibrated probability, and it does not correct wrong recognitions.
 
 **Catalog** (`POST /products`, `GET /product/{id}`, `POST /product`)
 1. Listing: the filters and sorting from the request are turned into one SQL query on products joined with their nutrition values.
