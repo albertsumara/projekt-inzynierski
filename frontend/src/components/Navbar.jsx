@@ -6,7 +6,7 @@ const NAV_ITEMS = [
   { id: "profile", label: "Profil, Cele i Waga", icon: "🎯" },
 ];
 
-export default function Navbar({ activeTab, onSelectTab, hasGoal }) {
+export default function Navbar({ activeTab, onSelectTab, hasGoal, user, onLogout }) {
   return (
     <header className="navbar">
       <div className="navbar-inner">
@@ -51,6 +51,22 @@ export default function Navbar({ activeTab, onSelectTab, hasGoal }) {
             );
           })}
         </nav>
+
+        {user && (
+          <div style={{ display: "flex", alignItems: "center", gap: "0.75rem" }}>
+            <span style={{ fontWeight: 500, fontSize: "0.9rem" }}>
+              👤 {user.name}
+            </span>
+            <button
+              type="button"
+              onClick={onLogout}
+              className="nav-tab"
+              title="Wyloguj się z konta"
+            >
+              Wyloguj
+            </button>
+          </div>
+        )}
       </div>
     </header>
   );

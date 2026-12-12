@@ -1,6 +1,19 @@
 import { API_BASE_URL } from "../config/constants";
 
 const API_PREFIX = "/api/v1";
+const AUTH_TOKEN_KEY = "auth_token";
+
+export function getAuthToken() {
+  return localStorage.getItem(AUTH_TOKEN_KEY);
+}
+
+export function setAuthToken(token) {
+  localStorage.setItem(AUTH_TOKEN_KEY, token);
+}
+
+export function clearAuthToken() {
+  localStorage.removeItem(AUTH_TOKEN_KEY);
+}
 
 const FIELD_LABELS_PL = {
   birth_date: "Data urodzenia",
@@ -22,6 +35,8 @@ const FIELD_LABELS_PL = {
   date: "Data",
   date_from: "Data początkowa",
   date_to: "Data końcowa",
+  name: "Nazwa użytkownika",
+  password: "Hasło",
 };
 
 export class ApiError extends Error {
@@ -50,6 +65,12 @@ function formatValidationErrors(detail) {
 }
 
 function buildFriendlyErrorMessage(status, detail) {
+  if (status === 401) {
+    if (typeof detail === "string" && detail.toLowerCase().includes("invalid")) {
+      return "Nieprawidłowa nazwa użytkownika lub hasło.";
+    }
+    return "Sesja wygasła lub brak autoryzacji. Zaloguj się ponownie.";
+  }
   if (status === 422) {
     return formatValidationErrors(detail);
   }
@@ -75,6 +96,9 @@ function buildFriendlyErrorMessage(status, detail) {
     return "Nie znaleziono żądanego zasobu w bazie danych.";
   }
   if (status === 409) {
+    if (typeof detail === "string" && detail.toLowerCase().includes("username")) {
+      return "Użytkownik o takiej nazwie już istnieje. Wybierz inną nazwę.";
+    }
     if (typeof detail === "string" && detail.toLowerCase().includes("weight")) {
       return "Dzisiejsza waga jest już zapisana. Odśwież stronę i użyj „Popraw” w historii, aby ją zmienić.";
     }
@@ -107,6 +131,11 @@ export async function apiRequest(
   }
 
   const headers = {};
+  const token = getAuthToken();
+  if (token) {
+    headers["Authorization"] = `Bearer ${token}`;
+  }
+
   let fetchBody;
 
   if (body !== undefined) {
