@@ -10,3 +10,7 @@ sqlalchemy
 psycopg[binary]
 alembic
 python-dotenv
+
+# Auth
+pyjwt
+bcrypt

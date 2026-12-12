@@ -11,6 +11,7 @@ from app.db.database import SessionLocal, engine, get_db
 from app.db.models import Base
 from app.db.seed import seed_data
 
+from app.api.routes.auth_router import AuthRouter
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -68,4 +69,11 @@ app.include_router(
     RecipeRouter().get_router(),
     prefix="/api/v1",
     tags=["Recipes"],
+)
+
+
+app.include_router(
+    AuthRouter().get_router(),
+    prefix="/api/v1",
+    tags=["Auth"],
 )

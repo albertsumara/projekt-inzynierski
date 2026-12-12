@@ -11,6 +11,7 @@ class UserDb(Base):
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
     name: Mapped[str] = mapped_column(String, nullable=False, unique=True)
+    password_hash: Mapped[Optional[str]] = mapped_column(String, nullable=True)
 
     users_products: Mapped[List["UsersProductsDb"]] = relationship(
         back_populates="user"
