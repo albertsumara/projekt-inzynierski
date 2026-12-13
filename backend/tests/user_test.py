@@ -41,12 +41,7 @@ def test_add_and_list_user_product_uses_database(
 
     assert add_response.status_code == 201
 
-    other_payload = AddProductToUserRequest(
-        user_id=other_user.id,
-        product_id=seeded_product.id,
-    ).model_dump(mode="json")
-    other_add_response = api_client.post("/api/v1/user/product", json=other_payload)
-    assert other_add_response.status_code == 201
+    _add_fridge_product(db_session, other_user, seeded_product, 1)
 
     list_response = api_client.post(
         "/api/v1/user/products",
@@ -54,6 +49,7 @@ def test_add_and_list_user_product_uses_database(
     )
 
     assert list_response.status_code == 200
+    assert len(list_response.json()["users_products"]) == 1
     user_product = list_response.json()["users_products"][0]
     assert user_product["product_id"] == seeded_product.id
     assert user_product["product_name"] == "Apple"
@@ -62,18 +58,6 @@ def test_add_and_list_user_product_uses_database(
     assert user_product["quantity_measurement"] == 100
     assert user_product["total_measurement"] == 200
     assert user_product["shelf_life_left"] == 7
-
-    other_list_response = api_client.post(
-        "/api/v1/user/products",
-        json={"user_id": other_user.id},
-    )
-    assert other_list_response.status_code == 200
-    assert len(other_list_response.json()["users_products"]) == 1
-    assert (
-        other_list_response.json()["users_products"][0]["product_id"]
-        == seeded_product.id
-    )
-
 
 def test_add_user_product_defaults_unit_to_average_size(
     api_client, seeded_user, seeded_product
@@ -134,7 +118,7 @@ def test_list_user_products_keeps_package_size_after_meal(
     assert user_product["total_measurement"] == 1800
 
 
-def test_add_product_to_missing_user_raises_not_found(api_client, seeded_product):
+def test_add_product_ignores_body_user_id(api_client, seeded_product):
     payload = AddProductToUserRequest(
         user_id=999_999,
         product_id=seeded_product.id,
@@ -142,7 +126,7 @@ def test_add_product_to_missing_user_raises_not_found(api_client, seeded_product
 
     response = api_client.post("/api/v1/user/product", json=payload)
 
-    assert response.status_code == 404
+    assert response.status_code == 201
 
 
 def test_add_missing_product_to_user_raises_not_found(api_client, seeded_user):
@@ -156,10 +140,10 @@ def test_add_missing_product_to_user_raises_not_found(api_client, seeded_user):
     assert response.status_code == 404
 
 
-def test_list_user_products_requires_user_id(api_client):
+def test_list_user_products_works_without_body_user_id(api_client):
     response = api_client.post("/api/v1/user/products", json={})
 
-    assert response.status_code == 422
+    assert response.status_code == 200
 
 
 def test_remove_user_product_uses_database(api_client, seeded_user, seeded_product):
@@ -745,7 +729,7 @@ def test_remove_user_meal_can_skip_restoring_products(
     assert fridge_product.quantity == Decimal("1.5")
 
 
-def test_list_user_meals_requires_user_id_and_valid_date(api_client):
+def test_list_user_meals_requires_valid_date(api_client):
     missing_date = api_client.get("/api/v1/user/meals", params={"user_id": 1})
     missing_user = api_client.get("/api/v1/user/meals", params={"date": "2026-05-10"})
     invalid_date = api_client.get(
@@ -753,5 +737,5 @@ def test_list_user_meals_requires_user_id_and_valid_date(api_client):
     )
 
     assert missing_date.status_code == 422
-    assert missing_user.status_code == 422
+    assert missing_user.status_code == 200
     assert invalid_date.status_code == 422

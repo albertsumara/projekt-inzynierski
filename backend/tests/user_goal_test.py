@@ -73,10 +73,10 @@ def test_set_users_profile_creates_and_updates_profile(
     assert get_response.json()["height_cm"] == 185
 
 
-def test_set_users_profile_for_missing_user_raises_not_found(api_client):
+def test_set_users_profile_ignores_body_user_id(api_client):
     response = api_client.put("/api/v1/user/profile", json=_profile_payload(999_999))
 
-    assert response.status_code == 404
+    assert response.status_code == 200
 
 
 @pytest.mark.parametrize(
@@ -437,13 +437,13 @@ def test_add_users_weight_works_without_goal(api_client, seeded_user_without_pro
     assert response.status_code == 201
 
 
-def test_add_users_weight_for_missing_user_raises_not_found(api_client):
+def test_add_users_weight_ignores_body_user_id(api_client):
     response = api_client.post(
         "/api/v1/user/weight", json={"user_id": 999999, "weight_kg": 76}
     )
 
-    assert response.status_code == 404
-    assert response.json()["detail"] == "User not found."
+    assert response.status_code == 201
+
 
 
 def test_add_users_weight_twice_a_day_is_rejected(api_client, seeded_user):
@@ -724,7 +724,7 @@ def test_users_summary_rejects_invalid_range(
         },
     )
 
-    assert response.status_code == 422
+    assert response.status_code == 400
 
 
 def _at(day, hour):
