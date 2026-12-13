@@ -1,4 +1,5 @@
 to run backend you have to from ./backend:
+-pip install -r requirements.txt
 -docker compose up
 -python -m uvicorn app.main:app --reload
 
