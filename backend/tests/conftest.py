@@ -25,6 +25,7 @@ from app.db.models.recipes_products_db import RecipesProductsDb
 from app.db.models.user_db import UserDb
 from app.db.models.users_goals_db import ActivityLevel, GoalType, UsersGoalsDb
 from app.db.models.users_profiles_db import Gender, UsersProfilesDb
+from app.services.auth_service import get_current_user
 from app.services.image_service import ImageService
 from app.services.product_service import ProductService
 from app.utils.dates import utc_today
@@ -184,7 +185,7 @@ def db_session(db_connection):
 
 
 @pytest.fixture
-def api_client(db_connection):
+def api_client(db_connection, seeded_user_without_profile):
     test_session = sessionmaker(
         bind=db_connection,
         expire_on_commit=False,
@@ -209,6 +210,7 @@ def api_client(db_connection):
     app.include_router(RecipeRouter().get_router(), prefix="/api/v1")
     app.include_router(UserRouter().get_router(), prefix="/api/v1")
     app.dependency_overrides[get_db] = override_get_db
+    app.dependency_overrides[get_current_user] = lambda: seeded_user_without_profile
 
     try:
         with TestClient(app) as client:

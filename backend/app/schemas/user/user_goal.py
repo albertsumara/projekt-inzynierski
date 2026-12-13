@@ -45,7 +45,7 @@ class GoalParameters(BaseModel):
 
 
 class UsersGoalProposalRequest(GoalParameters):
-    user_id: int
+    user_id: int | None = None
 
 
 class UsersGoalProposal(BaseModel):
@@ -62,7 +62,7 @@ class UsersGoalProposal(BaseModel):
 
 
 class SetUsersGoalRequest(GoalParameters):
-    user_id: int
+    user_id: int | None = None
     calories: int = Field(gt=0, lt=10_000)
     protein: int = Field(ge=0, lt=1_000)
     fat: int = Field(ge=0, lt=1_000)

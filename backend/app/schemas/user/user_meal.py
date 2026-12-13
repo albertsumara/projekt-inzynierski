@@ -8,7 +8,7 @@ from app.schemas.common.measurement import MeasurementUnit
 
 
 class AddMealToUserRequest(BaseModel):
-    user_id: int
+    user_id: int | None = None
     recipe_id: int
     quantity: Decimal | None = Field(
         default=None, gt=0, max_digits=10, decimal_places=2
