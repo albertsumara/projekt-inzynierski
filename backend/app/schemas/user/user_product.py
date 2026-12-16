@@ -8,7 +8,6 @@ from app.schemas.common.sort import SortOrder
 
 
 class AddProductToUserRequest(BaseModel):
-    user_id: int | None = None
     product_id: int
     quantity: int = Field(default=1, gt=0)
     quantity_measurement: float | None = Field(default=None, gt=0)
@@ -61,7 +60,6 @@ class UsersProduct(BaseModel):
 
 
 class ListUsersProductsRequest(BaseModel):
-    user_id: int | None = None
     filters: UsersProductsFilters | None = None
     sort: UsersProductSort | None = None
 

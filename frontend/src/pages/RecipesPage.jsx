@@ -5,7 +5,6 @@ import AlertBanner from "../components/AlertBanner";
 import LoadingState from "../components/LoadingState";
 import LogMealModal from "../components/LogMealModal";
 import RecipeDetailsModal from "../components/RecipeDetailsModal";
-import { CURRENT_USER_ID } from "../config/constants";
 import {
   formatNumber,
   formatRecipeIngredientAmount,
@@ -103,23 +102,27 @@ export default function RecipesPage({
         filters.difficulty = selectedDifficulties;
       }
       if (maxTime !== "" && Number(maxTime) > 0) {
-        filters.time = { operator: "less", value: Math.floor(Number(maxTime)) + 1 };
+        filters.time = {
+          operator: "less",
+          value: Math.floor(Number(maxTime)) + 1,
+        };
       }
       if (maxCalories !== "" && Number(maxCalories) > 0) {
-        filters.calories = { operator: "less", value: Number(maxCalories) + 0.01 };
+        filters.calories = {
+          operator: "less",
+          value: Number(maxCalories) + 0.01,
+        };
       }
 
       Promise.all([
         listRecipes({
-          user_id: CURRENT_USER_ID,
           filters: Object.keys(filters).length > 0 ? filters : undefined,
           sort: apiSort,
         }),
         listUserProducts({
-          user_id: CURRENT_USER_ID,
           sort: { field: "shelf_life_left", order: "asc" },
         }),
-        getUserGoal(CURRENT_USER_ID),
+        getUserGoal(),
       ])
         .then(([recipesRes, fridgeRes, goalData]) => {
           if (!active) return;
@@ -206,7 +209,12 @@ export default function RecipesPage({
     if (found) return found;
     return {
       item: detailsEntry.item,
-      match: evaluateRecipeMatch(detailsEntry.item, fridgeMap, targetMealKcal, 1),
+      match: evaluateRecipeMatch(
+        detailsEntry.item,
+        fridgeMap,
+        targetMealKcal,
+        1,
+      ),
     };
   }, [detailsEntry, scoredRecipes, fridgeMap, targetMealKcal]);
 
@@ -242,7 +250,8 @@ export default function RecipesPage({
         <div>
           <h1 className="page-title">Przepisy</h1>
           <p className="page-subtitle">
-            Ranking przepisów oparty o pokrycie spiżarni (70%) i dopasowanie kaloryczne do 1 posiłku (30%).
+            Ranking przepisów oparty o pokrycie spiżarni (70%) i dopasowanie
+            kaloryczne do 1 posiłku (30%).
           </p>
         </div>
 
@@ -259,7 +268,10 @@ export default function RecipesPage({
         </div>
       </div>
 
-      <section className="card-subtle row-between" style={{ padding: "12px 16px" }}>
+      <section
+        className="card-subtle row-between"
+        style={{ padding: "12px 16px" }}
+      >
         <div className="row" style={{ gap: 10 }}>
           <strong className="small">Liczba posiłków dziennie:</strong>
           <div className="row" style={{ gap: 6 }}>
@@ -420,7 +432,11 @@ export default function RecipesPage({
           type="error"
           message={error}
           action={
-            <button type="button" className="btn btn-secondary btn-sm" onClick={loadData}>
+            <button
+              type="button"
+              className="btn btn-secondary btn-sm"
+              onClick={loadData}
+            >
               Spróbuj ponownie
             </button>
           }
@@ -468,11 +484,17 @@ export default function RecipesPage({
             return (
               <article key={recipe.id} className="card stack-md">
                 <div className="stack-sm" style={{ gap: 8 }}>
-                  <div className="row-between" style={{ alignItems: "flex-start" }}>
+                  <div
+                    className="row-between"
+                    style={{ alignItems: "flex-start" }}
+                  >
                     <h2 className="card-title" style={{ flex: 1 }}>
                       {recipe.name}
                     </h2>
-                    <div className="row" style={{ gap: 6, justifyContent: "flex-end" }}>
+                    <div
+                      className="row"
+                      style={{ gap: 6, justifyContent: "flex-end" }}
+                    >
                       <span
                         className={`badge ${match.scoreClass}`}
                         title="Wynik ważony: 70% pokrycie składników + 30% bliskość kaloryczna"
@@ -505,7 +527,9 @@ export default function RecipesPage({
                   </div>
 
                   <div className="row" style={{ gap: 6 }}>
-                    <span className="badge badge-neutral">⏱ {recipe.time} min</span>
+                    <span className="badge badge-neutral">
+                      ⏱ {recipe.time} min
+                    </span>
                     <span className="badge badge-blue">
                       {translateDifficulty(recipe.difficulty)}
                     </span>

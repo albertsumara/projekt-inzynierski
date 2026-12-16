@@ -1,5 +1,6 @@
 [
   {
-    "name": "Test User"
+    "name": "TestUser",
+    "password": "test1234"
   }
 ]

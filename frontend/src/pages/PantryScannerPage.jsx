@@ -11,7 +11,6 @@ import LoadingState from "../components/LoadingState";
 import {
   ALLOWED_IMAGE_EXTENSIONS,
   ALLOWED_IMAGE_TYPES,
-  CURRENT_USER_ID,
   MAX_IMAGE_SIZE_BYTES,
 } from "../config/constants";
 import { formatFridgeAmount, formatNumber } from "../utils/formatters";
@@ -135,7 +134,6 @@ export default function PantryScannerPage() {
     }
 
     listUserProducts({
-      user_id: CURRENT_USER_ID,
       filters: Object.keys(filters).length > 0 ? filters : undefined,
       sort: { field, order },
     })
@@ -263,7 +261,6 @@ export default function PantryScannerPage() {
     setScanError(null);
     try {
       await addUserProduct({
-        user_id: CURRENT_USER_ID,
         product_id: rec.id,
         quantity: qty,
       });
@@ -288,7 +285,6 @@ export default function PantryScannerPage() {
       for (const rec of chosen) {
         const qty = Math.max(1, parseInt(recQuantities[rec.id] || "1", 10) || 1);
         await addUserProduct({
-          user_id: CURRENT_USER_ID,
           product_id: rec.id,
           quantity: qty,
         });
@@ -332,7 +328,6 @@ export default function PantryScannerPage() {
     setPageError(null);
     try {
       await addUserProduct({
-        user_id: CURRENT_USER_ID,
         product_id: selectedCatalogProduct.id,
         quantity: parsedQty,
         quantity_measurement: parsedSize,
@@ -371,7 +366,6 @@ export default function PantryScannerPage() {
       if (item.measurement === "pcs") {
         const pieces = Math.max(1, Math.round(val));
         await updateUserProductEntry({
-          user_id: CURRENT_USER_ID,
           old_entry_id: item.id,
           product_id: item.product_id,
           quantity: pieces,
@@ -379,7 +373,6 @@ export default function PantryScannerPage() {
         });
       } else {
         await updateUserProductEntry({
-          user_id: CURRENT_USER_ID,
           old_entry_id: item.id,
           product_id: item.product_id,
           quantity: 1,

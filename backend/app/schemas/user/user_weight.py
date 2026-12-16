@@ -8,7 +8,6 @@ from app.schemas.user.user_goal import UsersGoal
 
 
 class AddUsersWeightRequest(BaseModel):
-    user_id: int | None = None
     weight_kg: Decimal = Field(gt=20, lt=400, max_digits=5, decimal_places=2)
 
 

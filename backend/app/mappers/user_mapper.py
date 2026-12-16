@@ -10,6 +10,7 @@ from app.db.queries.users_product_query import (
 )
 from app.mappers.measurement_mapper import MeasurementMapper
 from app.mappers.query_mapper import QueryMapper
+from app.schemas.user.auth import AuthUserResponse, RegisterRequest
 from app.schemas.user.user_meal import (
     AddMealToUserRequest,
     ConsumedProduct,
@@ -30,11 +31,16 @@ from app.services.interfaces.products_consumption_service_interface import (
 
 class UserMapper:
     @staticmethod
-    def to_create_user(data) -> UserDb:
-        return UserDb(name=data.name)
+    def to_user_db(request: RegisterRequest, password_hash: str) -> UserDb:
+        return UserDb(name=request.name, password_hash=password_hash)
+
+    @staticmethod
+    def to_auth_user_response(user: UserDb) -> AuthUserResponse:
+        return AuthUserResponse(id=user.id, name=user.name)
 
     @staticmethod
     def to_add_users_product(
+        user_id: int,
         request: AddProductToUserRequest,
         default_unit_measurement: float,
     ) -> UsersProductsDb:
@@ -46,16 +52,16 @@ class UserMapper:
             )
         )
         return UsersProductsDb(
-            user_id=request.user_id,
+            user_id=user_id,
             product_id=request.product_id,
             quantity_measurement=unit_measurement,
             total_measurement=Decimal(request.quantity) * unit_measurement,
         )
 
     @staticmethod
-    def to_add_users_meal(request: AddMealToUserRequest):
+    def to_add_users_meal(user_id: int, request: AddMealToUserRequest):
         users_meal = UsersMealsDb(
-            user_id=request.user_id,
+            user_id=user_id,
             recipe_id=request.recipe_id,
         )
         if request.quantity is not None:
@@ -99,12 +105,15 @@ class UserMapper:
         )
 
     @staticmethod
-    def to_users_product_query(request: ListUsersProductsRequest) -> UsersProductQuery:
+    def to_users_product_query(
+        user_id: int,
+        request: ListUsersProductsRequest,
+    ) -> UsersProductQuery:
         filters = request.filters or UsersProductsFilters()
         sort = request.sort
 
         return UsersProductQuery(
-            user_id=request.user_id,
+            user_id=user_id,
             id=filters.id,
             name=filters.name,
             shelf_life_left=QueryMapper.to_number_filter(filters.shelf_life_left),

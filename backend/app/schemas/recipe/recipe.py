@@ -96,7 +96,6 @@ class RecipeFilters(BaseModel):
 
 
 class ListRecipesRequest(BaseModel):
-    user_id: int | None = None
     filters: RecipeFilters | None = None
     sort: RecipeSort | None = None
 

@@ -1,8 +1,8 @@
 # Recipe API
 
-Recipes with their ingredients and nutrition. When a `user_id` is given, it also tells which ingredients the user already has in the fridge.
+Recipes with their ingredients and nutrition, and which ingredients the logged-in user already has in the fridge.
 
-General conventions (filters, sorting, errors) are in [README.md](README.md).
+General conventions (filters, sorting, errors) are in [README.md](README.md). **Requires login** (see [auth-api.md](auth-api.md)): fridge matching always uses the user from the token.
 
 | Method | Path | Purpose |
 |---|---|---|
@@ -11,7 +11,7 @@ General conventions (filters, sorting, errors) are in [README.md](README.md).
 A single recipe is fetched with the same endpoint and `filters.id`:
 
 ```json
-{ "user_id": 1, "filters": { "id": 5 } }
+{ "filters": { "id": 5 } }
 ```
 
 ## `POST /recipe`
@@ -20,7 +20,6 @@ A single recipe is fetched with the same endpoint and `filters.id`:
 
 ```json
 {
-  "user_id": 1,
   "filters": {
     "is_vegetarian": true,
     "difficulty": ["easy", "medium"],
@@ -69,7 +68,7 @@ All fields are optional. An empty body `{}` returns every recipe.
 | `instruction` | Preparation steps as text. Can be `null`. |
 | `recipes_products` | Ingredients, see below. |
 | `recipe_nutrition` | Totals for the **whole recipe** (one full portion). For a meal of `quantity: 0.5`, multiply by `0.5`. |
-| `owned_product_ids` | Ingredients the user has in the fridge. Only present when `user_id` is sent, otherwise `null`. `[]` means the user has none of them. |
+| `owned_product_ids` | Ingredients the user has in the fridge. `[]` means the user has none of them. |
 
 ### Ingredients (`recipes_products`)
 
@@ -96,7 +95,7 @@ const ownedCount = ingredients.filter(p => p.owned).length;
 // "You have 3 of 5 ingredients"
 ```
 
-An ingredient counts as owned when the product is in the fridge **in any amount**. Owning 100 g of flour still marks a recipe needing 500 g as owned, and it is counted in `owned_products_count` for sorting. The real shortfall is reported when the meal is logged (see `consume_products` in [user-api-overview.md](user-api-overview.md)).
+An ingredient counts as owned when the product is in the fridge **in any amount**. Owning 100 g of flour still marks a recipe needing 500 g as owned, and it is counted in `owned_products_count` for sorting. The real shortfall is reported when the meal is logged (see `consume_products` in [user-api.md](user-api.md)).
 
 #### Suggested ingredient colours
 
@@ -154,19 +153,17 @@ Useful for "recipes with chicken" or "recipes using both of these".
 `name`, `time`, `difficulty`, `products_count`, `calories`, `protein`, `carbs`, `fat`, `total_weight`, `owned_products_count`.
 
 - `total_weight` is the summed weight of all ingredients in g / ml.
-- `owned_products_count` is the number of ingredients the user has. It **requires `user_id`**: sorting by it without `user_id` gives `400`.
+- `owned_products_count` is the number of ingredients the user has.
 
 ### Recommended defaults
 
 | Screen | Request |
 |---|---|
-| **"What can I cook"** (main list) | `user_id` + `{ "field": "owned_products_count", "order": "desc" }`. The recipes the user can make with the least shopping come first. |
+| **"What can I cook"** (main list) | `{ "field": "owned_products_count", "order": "desc" }`. The recipes the user can make with the least shopping come first. |
 | **Quick meals** | `{ "field": "time", "order": "asc" }`, optionally with `time` less than 31 |
 | **Light meals** | `{ "field": "calories", "order": "asc" }` |
 | **High protein** | `{ "field": "protein", "order": "desc" }` |
-| **Browse all** (no user context) | `{ "field": "name", "order": "asc" }` |
-
-Send `user_id` whenever the user is known, even when sorting by something else. It costs nothing extra and lets you show the owned / missing ingredients on every card.
+| **Browse all** | `{ "field": "name", "order": "asc" }` |
 
 ---
 
@@ -174,8 +171,7 @@ Send `user_id` whenever the user is known, even when sorting by something else. 
 
 A short description of what happens on the server, for orientation. The frontend does not need it to use the API.
 
-1. If the sort is `owned_products_count` and there is no `user_id`, the request is rejected with `400`.
-2. Nutrition and counts are calculated in the database for every recipe: for each ingredient `quantity × quantity_measurement` grams, multiplied by the product's values per 100 g, then summed.
-3. With `user_id`, a second calculation checks which recipe ingredients are in the user's fridge (in any amount) and gives `owned_product_ids` and `owned_products_count`.
-4. The filters and sorting are applied to these values in the same SQL query, so filtering by calories or sorting by owned products does not load all recipes into memory.
-5. Ingredients are loaded together with their products and returned with the recipe.
+1. Nutrition and counts are calculated in the database for every recipe: for each ingredient `quantity × quantity_measurement` grams, multiplied by the product's values per 100 g, then summed.
+2. A second calculation checks which recipe ingredients are in the user's fridge (in any amount) and gives `owned_product_ids` and `owned_products_count`.
+3. The filters and sorting are applied to these values in the same SQL query, so filtering by calories or sorting by owned products does not load all recipes into memory.
+4. Ingredients are loaded together with their products and returned with the recipe.

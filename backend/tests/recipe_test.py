@@ -7,6 +7,8 @@ from app.db.models.recipes_products_db import RecipesProductsDb
 from app.db.models.user_db import UserDb
 from app.db.models.users_products_db import UsersProductsDb
 
+from tests.helpers import TEST_PASSWORD_HASH
+
 pytestmark = pytest.mark.integration
 
 
@@ -81,8 +83,8 @@ def products_match_setup(db_session):
         _make_product(103, "C"),
         _make_product(104, "D"),
     )
-    user = UserDb(name="Fridge owner")
-    other_user = UserDb(name="Other fridge owner")
+    user = UserDb(name="FridgeOwner", password_hash=TEST_PASSWORD_HASH)
+    other_user = UserDb(name="OtherFridgeOwner", password_hash=TEST_PASSWORD_HASH)
     db_session.add_all([a, b, c, d, user, other_user])
     db_session.flush()
 
@@ -112,22 +114,21 @@ def _owned_ids_by_recipe(response) -> dict[str, list[int] | None]:
     }
 
 
-def test_list_recipes_without_user_has_no_owned_product_ids(
-    api_client, products_match_setup
-):
+def test_list_recipes_does_not_use_other_users_pantry(api_client, products_match_setup):
     response = api_client.post("/api/v1/recipe", json={})
 
     assert response.status_code == 200
-    assert all(ids is None for ids in _owned_ids_by_recipe(response).values())
+    assert all(not ids for ids in _owned_ids_by_recipe(response).values())
 
 
 def test_list_recipes_with_user_returns_owned_product_ids(
-    api_client, products_match_setup
+    api_client, login_as, products_match_setup
 ):
     user, products = products_match_setup
     a_id, b_id = products["A"].id, products["B"].id
+    login_as(user.id)
 
-    response = api_client.post("/api/v1/recipe", json={"user_id": user.id})
+    response = api_client.post("/api/v1/recipe", json={})
 
     assert response.status_code == 200
     assert _owned_ids_by_recipe(response) == {
@@ -138,13 +139,15 @@ def test_list_recipes_with_user_returns_owned_product_ids(
     }
 
 
-def test_list_recipes_sorts_by_owned_products_count(api_client, products_match_setup):
+def test_list_recipes_sorts_by_owned_products_count(
+    api_client, login_as, products_match_setup
+):
     user, _ = products_match_setup
+    login_as(user.id)
 
     response = api_client.post(
         "/api/v1/recipe",
         json={
-            "user_id": user.id,
             "sort": {"field": "owned_products_count", "order": "desc"},
         },
     )
@@ -152,13 +155,3 @@ def test_list_recipes_sorts_by_owned_products_count(api_client, products_match_s
     assert response.status_code == 200
     names = [item["recipe"]["name"] for item in response.json()["recipes"]]
     assert names == ["full", "big", "half", "none"]
-
-
-def test_list_recipes_sort_by_owned_products_without_user_raises_error(api_client):
-    response = api_client.post(
-        "/api/v1/recipe",
-        json={"sort": {"field": "owned_products_count", "order": "desc"}},
-    )
-
-    assert response.status_code == 400
-    assert response.json()["detail"] == "user_id is required to sort by owned products."

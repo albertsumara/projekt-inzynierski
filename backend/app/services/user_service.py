@@ -61,20 +61,22 @@ class UserService(UserServiceInterface):
 
     @staticmethod
     def list_users_products(
+        user_id: int,
         params: ListUsersProductsRequest,
         db: Session,
     ) -> ListUsersProductsResponse:
-        query = UserMapper.to_users_product_query(params)
+        query = UserMapper.to_users_product_query(user_id, params)
         items = list_users_products(db, query)
         return UserMapper.to_list_users_products_response(items)
 
     @staticmethod
-    def add_users_product(request: AddProductToUserRequest, db: Session):
+    def add_users_product(user_id: int, request: AddProductToUserRequest, db: Session):
         product = get_product_by_id(db, request.product_id)
         if product is None:
             raise ProductNotFoundError("Product not found.")
 
         new_product_to_user = UserMapper.to_add_users_product(
+            user_id,
             request,
             default_unit_measurement=product.ingredients.average_size,
         )
@@ -92,20 +94,26 @@ class UserService(UserServiceInterface):
             raise UserDbError("Database error.") from e
 
     @staticmethod
-    def remove_users_product(users_product_id: int, db: Session):
-        if not delete_users_product(db, users_product_id):
+    def remove_users_product(user_id: int, users_product_id: int, db: Session):
+        # Another user's entry is not found, so it gives the same 404 as a missing one.
+        if not delete_users_product(db, user_id, users_product_id):
             raise UsersProductNotFoundError("User's product not found.")
 
-    def add_users_meal(self, request: AddMealToUserRequest, db: Session) -> UsersMeal:
-        self._require_goal(db, request.user_id)
-        new_meal_to_user = UserMapper.to_add_users_meal(request)
+    def add_users_meal(
+        self,
+        user_id: int,
+        request: AddMealToUserRequest,
+        db: Session,
+    ) -> UsersMeal:
+        self._require_goal(db, user_id)
+        new_meal_to_user = UserMapper.to_add_users_meal(user_id, request)
 
         consumption = None
         if request.consume_products:
             recipe_products = get_recipe_products(db, request.recipe_id)
             users_products = get_users_products_by_product_ids(
                 db,
-                request.user_id,
+                user_id,
                 {recipe_product.product_id for recipe_product in recipe_products},
             )
             consumption = self.consumption_service.consume_products_for_meal(
@@ -138,14 +146,21 @@ class UserService(UserServiceInterface):
 
     @staticmethod
     def list_users_meals(
+        user_id: int,
         request: ListUsersMealsRequest,
         db: Session,
     ) -> ListUsersMealsResponse:
-        rows = list_users_meals(db, request.user_id, request.date)
+        rows = list_users_meals(db, user_id, request.date)
         return UserMapper.to_list_users_meals_response(rows)
 
-    def remove_users_meal(self, request: RemoveUsersMealRequest, db: Session):
-        users_meal = get_users_meal_by_id(db, request.users_meal_id)
+    def remove_users_meal(
+        self,
+        user_id: int,
+        request: RemoveUsersMealRequest,
+        db: Session,
+    ):
+        # Another user's meal is not found, so it gives the same 404 as a missing one.
+        users_meal = get_users_meal_by_id(db, user_id, request.users_meal_id)
         if users_meal is None:
             raise UsersMealNotFoundError("User's meal not found.")
 

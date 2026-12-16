@@ -36,6 +36,21 @@ def get_user_by_id(db: Session, user_id: int) -> UserDb | None:
     return db.query(UserDb).filter(UserDb.id == user_id).first()
 
 
+def get_user_by_name(db: Session, name: str) -> UserDb | None:
+    return db.query(UserDb).filter(func.lower(UserDb.name) == name.lower()).first()
+
+
+def add_user(db: Session, user: UserDb) -> UserDb:
+    try:
+        db.add(user)
+        db.commit()
+        db.refresh(user)
+        return user
+    except SQLAlchemyError:
+        db.rollback()
+        raise
+
+
 def add_users_product(
     db: Session,
     users_product: UsersProductsDb,
@@ -103,15 +118,22 @@ class UsersProductAggregateField(str, Enum):
 
 def get_users_product_by_id(
     db: Session,
+    user_id: int,
     users_product_id: int,
 ) -> UsersProductsDb | None:
+    """Only the owner's entry is found; another user's entry acts as missing."""
     return (
-        db.query(UsersProductsDb).filter(UsersProductsDb.id == users_product_id).first()
+        db.query(UsersProductsDb)
+        .filter(
+            UsersProductsDb.id == users_product_id,
+            UsersProductsDb.user_id == user_id,
+        )
+        .first()
     )
 
 
-def delete_users_product(db: Session, users_product_id: int) -> bool:
-    users_product = get_users_product_by_id(db, users_product_id)
+def delete_users_product(db: Session, user_id: int, users_product_id: int) -> bool:
+    users_product = get_users_product_by_id(db, user_id, users_product_id)
     if users_product is None:
         return False
 
@@ -126,8 +148,10 @@ def delete_users_product(db: Session, users_product_id: int) -> bool:
 
 def get_users_meal_by_id(
     db: Session,
+    user_id: int,
     users_meal_id: int,
 ) -> UsersMealsDb | None:
+    """Only the owner's meal is found; another user's meal acts as missing."""
     return (
         db.query(UsersMealsDb)
         .options(
@@ -135,7 +159,7 @@ def get_users_meal_by_id(
             .joinedload(UsersMealsProductsDb.product)
             .joinedload(ProductDb.ingredients)
         )
-        .filter(UsersMealsDb.id == users_meal_id)
+        .filter(UsersMealsDb.id == users_meal_id, UsersMealsDb.user_id == user_id)
         .first()
     )
 

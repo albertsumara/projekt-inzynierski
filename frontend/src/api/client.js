@@ -2,6 +2,8 @@ import { API_BASE_URL } from "../config/constants";
 
 const API_PREFIX = "/api/v1";
 const AUTH_TOKEN_KEY = "auth_token";
+const LOGIN_PATH = "/auth/login";
+export const AUTH_LOGOUT_EVENT = "auth:logout";
 
 export function getAuthToken() {
   return localStorage.getItem(AUTH_TOKEN_KEY);
@@ -169,6 +171,13 @@ export async function apiRequest(
   const contentType = response.headers.get("content-type") || "";
   if (contentType.includes("application/json")) {
     data = await response.json().catch(() => null);
+  }
+
+  // An expired or invalid token logs the user out. A 401 from login itself only
+  // means wrong credentials, so the login form shows it as a normal error.
+  if (response.status === 401 && normalizedPath !== LOGIN_PATH) {
+    clearAuthToken();
+    window.dispatchEvent(new Event(AUTH_LOGOUT_EVENT));
   }
 
   if (!response.ok) {

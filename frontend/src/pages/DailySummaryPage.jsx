@@ -10,7 +10,6 @@ import LoadingState from "../components/LoadingState";
 import MacroProgressBar from "../components/MacroProgressBar";
 import MealSplitPanel from "../components/MealSplitPanel";
 import WeeklyCaloriesChart from "../components/WeeklyCaloriesChart";
-import { CURRENT_USER_ID } from "../config/constants";
 import {
   formatDatePl,
   formatShortDatePl,
@@ -80,7 +79,6 @@ export default function DailySummaryPage({
   useEffect(() => {
     let active = true;
     getUserSummary({
-      user_id: CURRENT_USER_ID,
       date_from: chartStartDate,
       date_to: chartEndDate,
     })
@@ -103,16 +101,13 @@ export default function DailySummaryPage({
     let active = true;
     Promise.all([
       getUserSummary({
-        user_id: CURRENT_USER_ID,
         date_from: selectedDate,
       }),
-      listUserMeals(CURRENT_USER_ID, selectedDate),
+      listUserMeals(selectedDate),
       listRecipes({
-        user_id: CURRENT_USER_ID,
         sort: { field: "name", order: "asc" },
       }),
       listUserProducts({
-        user_id: CURRENT_USER_ID,
         filters: { shelf_life_left: { operator: "less", value: 3 } },
         sort: { field: "shelf_life_left", order: "asc" },
       }),
@@ -157,7 +152,12 @@ export default function DailySummaryPage({
     );
   }, [days, selectedDate, selectedDaySummary]);
 
-  const eaten = currentDay.eaten || { calories: 0, protein: 0, fat: 0, carbs: 0 };
+  const eaten = currentDay.eaten || {
+    calories: 0,
+    protein: 0,
+    fat: 0,
+    carbs: 0,
+  };
   const goal = currentDay.goal;
 
   return (
@@ -166,7 +166,8 @@ export default function DailySummaryPage({
         <div>
           <h1 className="page-title">Podsumowanie dnia</h1>
           <p className="page-subtitle">
-            Przegląd spożytych kalorii, makroskładników i realizacji dziennego celu ({formatDatePl(selectedDate)}).
+            Przegląd spożytych kalorii, makroskładników i realizacji dziennego
+            celu ({formatDatePl(selectedDate)}).
           </p>
         </div>
 
@@ -211,7 +212,11 @@ export default function DailySummaryPage({
           title="Problem z pobraniem danych"
           message={error}
           action={
-            <button type="button" className="btn btn-secondary btn-sm" onClick={loadData}>
+            <button
+              type="button"
+              className="btn btn-secondary btn-sm"
+              onClick={loadData}
+            >
               Spróbuj ponownie
             </button>
           }
@@ -259,7 +264,9 @@ export default function DailySummaryPage({
                 </span>
               </span>
               <span className="stat-sub">
-                {goal ? `Cel: ${formatNumber(goal.calories, 0)} kcal` : "Cel nieustawiony"}
+                {goal
+                  ? `Cel: ${formatNumber(goal.calories, 0)} kcal`
+                  : "Cel nieustawiony"}
               </span>
             </div>
 
@@ -272,7 +279,9 @@ export default function DailySummaryPage({
                 </span>
               </span>
               <span className="stat-sub">
-                {goal ? `Cel: ${formatNumber(goal.protein, 0)} g` : "Cel nieustawiony"}
+                {goal
+                  ? `Cel: ${formatNumber(goal.protein, 0)} g`
+                  : "Cel nieustawiony"}
               </span>
             </div>
 
@@ -285,7 +294,9 @@ export default function DailySummaryPage({
                 </span>
               </span>
               <span className="stat-sub">
-                {goal ? `Cel: ${formatNumber(goal.carbs, 0)} g` : "Cel nieustawiony"}
+                {goal
+                  ? `Cel: ${formatNumber(goal.carbs, 0)} g`
+                  : "Cel nieustawiony"}
               </span>
             </div>
 
@@ -298,7 +309,9 @@ export default function DailySummaryPage({
                 </span>
               </span>
               <span className="stat-sub">
-                {goal ? `Cel: ${formatNumber(goal.fat, 0)} g` : "Cel nieustawiony"}
+                {goal
+                  ? `Cel: ${formatNumber(goal.fat, 0)} g`
+                  : "Cel nieustawiony"}
               </span>
             </div>
           </div>
@@ -371,13 +384,17 @@ export default function DailySummaryPage({
                     : `Kalorie (${formatShortDatePl(chartStartDate)} – ${formatShortDatePl(chartEndDate)})`}
                 </h2>
                 <p className="small muted">
-                  Kliknij dowolny słupek, aby przejść do wybranego dnia. Przerywana linia oznacza dzienny cel.
+                  Kliknij dowolny słupek, aby przejść do wybranego dnia.
+                  Przerywana linia oznacza dzienny cel.
                 </p>
               </div>
               <div className="row" style={{ gap: 12 }}>
                 <div className="row small muted" style={{ gap: 10 }}>
                   <span className="row" style={{ gap: 5 }}>
-                    <span className="status-dot" style={{ background: "var(--blue)" }} />
+                    <span
+                      className="status-dot"
+                      style={{ background: "var(--blue)" }}
+                    />
                     &lt;80%
                   </span>
                   <span className="row" style={{ gap: 5 }}>
@@ -436,7 +453,8 @@ export default function DailySummaryPage({
             <section className="card stack-sm">
               <div className="row-between">
                 <h2 className="card-title">
-                  Posiłki w dniu {formatShortDatePl(selectedDate)} ({meals.length})
+                  Posiłki w dniu {formatShortDatePl(selectedDate)} (
+                  {meals.length})
                 </h2>
                 <button
                   type="button"
@@ -496,7 +514,9 @@ export default function DailySummaryPage({
 
             <section className="card stack-sm">
               <div className="row-between">
-                <h2 className="card-title">Zużyj wkrótce ({expiringSoon.length})</h2>
+                <h2 className="card-title">
+                  Zużyj wkrótce ({expiringSoon.length})
+                </h2>
                 <button
                   type="button"
                   className="btn btn-ghost btn-sm"
@@ -508,7 +528,9 @@ export default function DailySummaryPage({
 
               {expiringSoon.length === 0 ? (
                 <div className="empty-state" style={{ padding: "20px 10px" }}>
-                  <div>Wszystkie produkty w spiżarni mają jeszcze zapas świeżości.</div>
+                  <div>
+                    Wszystkie produkty w spiżarni mają jeszcze zapas świeżości.
+                  </div>
                 </div>
               ) : (
                 <div className="stack-sm">
@@ -524,7 +546,9 @@ export default function DailySummaryPage({
                       </div>
                       <span
                         className={`badge ${
-                          item.shelf_life_left === 0 ? "badge-red" : "badge-yellow"
+                          item.shelf_life_left === 0
+                            ? "badge-red"
+                            : "badge-yellow"
                         }`}
                       >
                         {item.shelf_life_left === 0

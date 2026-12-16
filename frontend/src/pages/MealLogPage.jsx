@@ -11,7 +11,6 @@ import AlertBanner from "../components/AlertBanner";
 import LoadingState from "../components/LoadingState";
 import MacroProgressBar from "../components/MacroProgressBar";
 import MealSplitPanel from "../components/MealSplitPanel";
-import { CURRENT_USER_ID } from "../config/constants";
 import {
   formatDatePl,
   formatTimeFromIso,
@@ -63,17 +62,14 @@ export default function MealLogPage({
   useEffect(() => {
     let active = true;
     Promise.all([
-      listUserMeals(CURRENT_USER_ID, selectedDate),
+      listUserMeals(selectedDate),
       getUserSummary({
-        user_id: CURRENT_USER_ID,
         date_from: selectedDate,
       }),
       listRecipes({
-        user_id: CURRENT_USER_ID,
         sort: { field: "owned_products_count", order: "desc" },
       }),
       listUserProducts({
-        user_id: CURRENT_USER_ID,
         sort: { field: "shelf_life_left", order: "asc" },
       }),
     ])
@@ -168,7 +164,6 @@ export default function MealLogPage({
 
     try {
       const created = await addUserMeal({
-        user_id: CURRENT_USER_ID,
         recipe_id: selectedRecipeItem.recipe.id,
         quantity: roundedPortion,
         consume_products: consumeProducts,

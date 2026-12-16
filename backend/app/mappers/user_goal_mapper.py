@@ -96,11 +96,12 @@ class UserGoalMapper:
 
     @staticmethod
     def to_users_goal_db(
+        user_id: int,
         request: SetUsersGoalRequest,
         valid_from: datetime,
     ) -> UsersGoalsDb:
         return UsersGoalsDb(
-            user_id=request.user_id,
+            user_id=user_id,
             goal_type=request.goal_type,
             activity_level=request.activity_level,
             weight_kg=request.weight_kg,
@@ -159,11 +160,12 @@ class UserGoalMapper:
 
     @staticmethod
     def to_users_weight_db(
+        user_id: int,
         request: AddUsersWeightRequest,
         day: date,
     ) -> UsersWeightsDb:
         return UsersWeightsDb(
-            user_id=request.user_id,
+            user_id=user_id,
             weight_kg=request.weight_kg,
             date=day,
         )

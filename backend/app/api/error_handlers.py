@@ -7,8 +7,12 @@ from app.errors.product_errors import (
     ProductNameAlreadyExistsError,
     ProductNotFoundError,
 )
-from app.errors.recipe_errors import RecipeNotFoundError, RecipeSortRequiresUserError
+from app.errors.recipe_errors import RecipeNotFoundError
 from app.errors.user_errors import (
+    InvalidCredentialsError,
+    InvalidTokenError,
+    PasswordTooLongError,
+    UsernameAlreadyExistsError,
     UserNotFoundError,
     UsersGoalConflictError,
     UsersGoalNotFoundError,
@@ -59,9 +63,21 @@ ERROR_RESPONSES: dict[type[Exception], tuple[int, str]] = {
         status.HTTP_400_BAD_REQUEST,
         "Invalid summary date range.",
     ),
-    RecipeSortRequiresUserError: (
+    PasswordTooLongError: (
         status.HTTP_400_BAD_REQUEST,
-        "user_id is required to sort by owned products.",
+        "Password must be at most 72 bytes long.",
+    ),
+    UsernameAlreadyExistsError: (
+        status.HTTP_409_CONFLICT,
+        "Username already exists.",
+    ),
+    InvalidCredentialsError: (
+        status.HTTP_401_UNAUTHORIZED,
+        "Invalid username or password.",
+    ),
+    InvalidTokenError: (
+        status.HTTP_401_UNAUTHORIZED,
+        "Could not validate credentials.",
     ),
     # Covers every ImageError subclass (format, size, content type, ...).
     ImageError: (status.HTTP_400_BAD_REQUEST, "Invalid image."),
@@ -80,6 +96,12 @@ def _make_handler(status_code: int, default_message: str):
         return JSONResponse(
             status_code=status_code,
             content={"detail": str(exc) or default_message},
+            # 401 must tell the client which auth scheme to use.
+            headers=(
+                {"WWW-Authenticate": "Bearer"}
+                if status_code == status.HTTP_401_UNAUTHORIZED
+                else None
+            ),
         )
 
     return handler

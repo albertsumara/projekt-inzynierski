@@ -13,7 +13,6 @@ import {
 import AlertBanner from "../components/AlertBanner";
 import LoadingState from "../components/LoadingState";
 import WeightChart from "../components/WeightChart";
-import { CURRENT_USER_ID } from "../config/constants";
 import {
   calculateAgeUtc,
   formatDatePl,
@@ -96,9 +95,9 @@ export default function ProfileGoalsWeightPage({ onGoalStatusChange }) {
   useEffect(() => {
     let active = true;
     Promise.all([
-      getUserProfile(CURRENT_USER_ID),
-      getUserGoal(CURRENT_USER_ID),
-      getUserProgress(CURRENT_USER_ID),
+      getUserProfile(),
+      getUserGoal(),
+      getUserProgress(),
     ])
       .then(([profileData, goalData, progressData]) => {
         if (!active) return;
@@ -182,7 +181,6 @@ export default function ProfileGoalsWeightPage({ onGoalStatusChange }) {
     setPageError(null);
     try {
       const saved = await setUserProfile({
-        user_id: CURRENT_USER_ID,
         gender,
         birth_date: birthDate,
         height_cm: roundedHeight,
@@ -248,7 +246,6 @@ export default function ProfileGoalsWeightPage({ onGoalStatusChange }) {
           : undefined;
 
       const res = await proposeUserGoal({
-        user_id: CURRENT_USER_ID,
         weight_kg: w,
         activity_level: activityLevel,
         goal_type: goalType,
@@ -335,7 +332,6 @@ export default function ProfileGoalsWeightPage({ onGoalStatusChange }) {
           : undefined;
 
       await setUserGoal({
-        user_id: CURRENT_USER_ID,
         weight_kg: w,
         activity_level: activityLevel,
         goal_type: goalType,
@@ -389,7 +385,6 @@ export default function ProfileGoalsWeightPage({ onGoalStatusChange }) {
     setPageError(null);
     try {
       await addUserWeight({
-        user_id: CURRENT_USER_ID,
         weight_kg: rounded,
       });
       setNewWeightInput("");

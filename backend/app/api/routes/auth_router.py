@@ -1,34 +1,32 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, status
 from fastapi.security import OAuth2PasswordRequestForm
 from sqlalchemy.orm import Session
 
+from app.api.auth_dependencies import CurrentUserId
 from app.db.database import get_db
-from app.db.models.user_db import UserDb
 from app.schemas.user.auth import AuthUserResponse, RegisterRequest, TokenResponse
-from app.services.auth_service import (
-    create_access_token,
-    get_current_user,
-    hash_password,
-    verify_password,
-)
+from app.services.auth_service import AuthService
+from app.services.interfaces.auth_service_interface import AuthServiceInterface
 
 
 class AuthRouter:
-    def __init__(self):
-        self.router = APIRouter(prefix="/auth")
+    def __init__(self, service: AuthServiceInterface | None = None):
+        self.service = service if service is not None else AuthService()
+        self.router = APIRouter()
+
         self.router.post(
-            "/register",
+            "/auth/register",
             status_code=status.HTTP_201_CREATED,
             response_model=AuthUserResponse,
         )(self.register)
         self.router.post(
-            "/login",
+            "/auth/login",
             response_model=TokenResponse,
         )(self.login)
         self.router.get(
-            "/me",
+            "/auth/me",
             response_model=AuthUserResponse,
         )(self.me)
 
@@ -37,47 +35,21 @@ class AuthRouter:
         request: RegisterRequest,
         db: Annotated[Session, Depends(get_db)],
     ):
-        existing = db.query(UserDb).filter(UserDb.name == request.name).first()
-        if existing:
-            raise HTTPException(
-                status_code=status.HTTP_409_CONFLICT,
-                detail="Username already exists",
-            )
-
-        user = UserDb(
-            name=request.name,
-            password_hash=hash_password(request.password),
-        )
-        db.add(user)
-        db.commit()
-        db.refresh(user)
-        return AuthUserResponse(id=user.id, name=user.name)
+        return self.service.register(request, db)
 
     def login(
         self,
         form_data: Annotated[OAuth2PasswordRequestForm, Depends()],
         db: Annotated[Session, Depends(get_db)],
     ):
-        user = db.query(UserDb).filter(UserDb.name == form_data.username).first()
-        if (
-            not user
-            or not user.password_hash
-            or not verify_password(form_data.password, user.password_hash)
-        ):
-            raise HTTPException(
-                status_code=status.HTTP_401_UNAUTHORIZED,
-                detail="Invalid username or password",
-                headers={"WWW-Authenticate": "Bearer"},
-            )
-
-        token = create_access_token(user_id=user.id, username=user.name)
-        return TokenResponse(access_token=token)
+        return self.service.login(form_data.username, form_data.password, db)
 
     def me(
         self,
-        current_user: Annotated[UserDb, Depends(get_current_user)],
+        user_id: CurrentUserId,
+        db: Annotated[Session, Depends(get_db)],
     ):
-        return AuthUserResponse(id=current_user.id, name=current_user.name)
+        return self.service.get_user(user_id, db)
 
     def get_router(self) -> APIRouter:
         return self.router

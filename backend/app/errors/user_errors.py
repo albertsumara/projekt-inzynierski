@@ -40,3 +40,23 @@ class UsersWeightAlreadyExistsError(UserDbError):
 
 class UsersSummaryRangeError(UserError):
     """Raised when the requested summary date range is invalid."""
+
+
+class UsernameAlreadyExistsError(UserDbError):
+    """Raised when the username is taken (compared case-insensitively)."""
+
+
+class AuthenticationError(UserError):
+    """Base exception for failed authentication (HTTP 401)."""
+
+
+class InvalidCredentialsError(AuthenticationError):
+    """Raised when the username or password is wrong. Never says which one."""
+
+
+class InvalidTokenError(AuthenticationError):
+    """Raised when the token is missing, invalid, expired or its user is gone."""
+
+
+class PasswordTooLongError(UserError):
+    """Raised when a password is longer than bcrypt can hash (72 bytes)."""

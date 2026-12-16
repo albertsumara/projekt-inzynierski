@@ -2,7 +2,7 @@
 
 Everything that belongs to a single user: the products in their **fridge**, the **meals** they have eaten, their **profile**, **nutrition goal**, **weight** and **daily summary**.
 
-General conventions (filters, sorting, errors) are in [README.md](README.md). Until the user system exists, the user is identified by `user_id` sent in each request (temporary). In the development database use `1`.
+General conventions (filters, sorting, errors) are in [README.md](README.md). **All endpoints require login** (see [auth-api.md](auth-api.md)). The user always comes from the token: requests have no `user_id`, and an id in a path (`{users_product_id}`, `{users_meal_id}`, `{users_weight_id}`) that belongs to another user gives `404`, the same as an id that does not exist. Responses still include `user_id`.
 
 | Method | Path | Purpose |
 |---|---|---|
@@ -10,18 +10,18 @@ General conventions (filters, sorting, errors) are in [README.md](README.md). Un
 | `POST` | `/user/products` | List the fridge |
 | `DELETE` | `/user/product/{users_product_id}` | Remove a product from the fridge |
 | `POST` | `/user/meal` | Log an eaten meal (optionally using up fridge products). **Requires a goal.** |
-| `GET` | `/user/meals?user_id=1&date=YYYY-MM-DD` | Meals eaten by the user on a given day |
+| `GET` | `/user/meals?date=YYYY-MM-DD` | Meals eaten by the user on a given day |
 | `DELETE` | `/user/meal/{users_meal_id}` | Remove a meal (and give the products back) |
 | `PUT` | `/user/profile` | Create or update the profile |
-| `GET` | `/user/profile?user_id=1` | Get the profile |
+| `GET` | `/user/profile` | Get the profile |
 | `POST` | `/user/goal/proposal` | Calculate suggested calories and macros (saves nothing) |
 | `POST` | `/user/goal` | Save a goal |
-| `GET` | `/user/goal?user_id=1&date=YYYY-MM-DD` | The goal valid today or on a given day |
+| `GET` | `/user/goal?date=YYYY-MM-DD` | The goal valid today or on a given day |
 | `POST` | `/user/weight` | Weigh-in for today (once a day) |
 | `PUT` | `/user/weight/{users_weight_id}` | Correct a weight from the history |
 | `DELETE` | `/user/weight/{users_weight_id}` | Delete a weight from the history |
-| `GET` | `/user/progress?user_id=1` | All goals and weights, for charts |
-| `GET` | `/user/summary?user_id=1&date_from=…&date_to=…` | Eaten vs goal, per day |
+| `GET` | `/user/progress` | All goals and weights, for charts |
+| `GET` | `/user/summary?date_from=…&date_to=…` | Eaten vs goal, per day |
 
 Contents: [Fridge](#fridge) · [Meals](#meals) · [Getting started: profile and goal](#getting-started-profile-and-goal) · [Profile](#profile) · [Goal](#goal) · [Weight](#weight) · [Progress](#progress) · [Daily summary](#daily-summary) · [Translations](#translations) · [How it works on the backend](#how-it-works-on-the-backend)
 
@@ -49,17 +49,16 @@ The same product can appear in several entries, for example when it was bought o
 ### `POST /user/product`
 
 ```json
-{ "user_id": 1, "product_id": 3, "quantity": 2, "quantity_measurement": 150 }
+{ "product_id": 3, "quantity": 2, "quantity_measurement": 150 }
 ```
 
 Examples:
-- 6 eggs with the default size: `{ "user_id": 1, "product_id": 7, "quantity": 6 }` stores 6 × 60 g;
-- 2 cartons of milk: `{ "user_id": 1, "product_id": 5, "quantity": 2 }` stores 2 × 1000 ml;
-- a 500 g pack of flour instead of the default 1 kg: `{ "user_id": 1, "product_id": 4, "quantity_measurement": 500 }`.
+- 6 eggs with the default size: `{ "product_id": 7, "quantity": 6 }` stores 6 × 60 g;
+- 2 cartons of milk: `{ "product_id": 5, "quantity": 2 }` stores 2 × 1000 ml;
+- a 500 g pack of flour instead of the default 1 kg: `{ "product_id": 4, "quantity_measurement": 500 }`.
 
 | Field | Required | Default | Rules |
 |---|---|---|---|
-| `user_id` | yes | – | |
 | `product_id` | yes | – | id from the product catalog |
 | `quantity` | no | `1` | Number of pieces / packages. Integer, `> 0`. |
 | `quantity_measurement` | no | product's `average_size` | Size of one piece / package in g / ml, number `> 0`. When omitted, the typical store size of the product is used (e.g. 1000 ml for milk, 182 g for an apple). |
@@ -76,13 +75,10 @@ Lists the fridge of one user.
 
 ```json
 {
-  "user_id": 1,
   "filters": { "shelf_life_left": { "operator": "less", "value": 3 } },
   "sort": { "field": "shelf_life_left", "order": "asc" }
 }
 ```
-
-`user_id` is required. Without it the response is `422`.
 
 **Response `200`:**
 
@@ -148,12 +144,11 @@ Logs that the user ate a recipe, or part of one.
 **Requires an active goal.** Without one the response is `404` with `"detail": "User's goal not found. Set a goal before adding meals."` See [Getting started](#getting-started-profile-and-goal).
 
 ```json
-{ "user_id": 1, "recipe_id": 5, "quantity": 0.5, "consume_products": true }
+{ "recipe_id": 5, "quantity": 0.5, "consume_products": true }
 ```
 
 | Field | Required | Default | Rules |
 |---|---|---|---|
-| `user_id` | yes | – | |
 | `recipe_id` | yes | – | |
 | `quantity` | no | `1` | Portion of the recipe: `0.5` is half, `1.5` is one and a half. Must be `> 0`, at most 2 decimal places. |
 | `consume_products` | no | `false` | If `true`, the ingredients are taken out of the user's fridge. |
@@ -201,14 +196,14 @@ For every ingredient of the recipe:
 | `consumed_amount` | What was actually taken from the fridge, not rounded. |
 | `missing_amount` | `required_amount − consumed_amount`. Greater than `0` means the user did not have enough. |
 
-**Suggested UI before saving:** compare the recipe ingredients with `owned_product_ids` from the recipe list (see [recipe-api-overview.md](recipe-api-overview.md)) and warn when something is missing ("You don't have all the ingredients, continue?"). After saving, show the items with `missing_amount > 0`, e.g. "200 g of flour was missing".
+**Suggested UI before saving:** compare the recipe ingredients with `owned_product_ids` from the recipe list (see [recipe-api.md](recipe-api.md)) and warn when something is missing ("You don't have all the ingredients, continue?"). After saving, show the items with `missing_amount > 0`, e.g. "200 g of flour was missing".
 
-### `GET /user/meals?user_id=1&date=YYYY-MM-DD`
+### `GET /user/meals?date=YYYY-MM-DD`
 
 Returns the meals a user ate on the given day, ordered by time.
 
 ```
-GET /user/meals?user_id=1&date=2026-11-29
+GET /user/meals?date=2026-11-29
 ```
 
 **Response `200`:**
@@ -221,7 +216,7 @@ GET /user/meals?user_id=1&date=2026-11-29
 }
 ```
 
-- `user_id` and `date` are required. A missing value or an invalid date gives `422`.
+- `date` is required. A missing or invalid date gives `422`.
 - The day is a **UTC** calendar day.
 - `consumed_products` is always `null` here. The breakdown is only returned when the meal is created.
 
@@ -275,9 +270,9 @@ The fridge works without a profile or a goal.
 
 | Request | Response | Meaning |
 |---|---|---|
-| `GET /user/goal?user_id=1` | `200` | Everything is set up. |
-| `GET /user/goal?user_id=1` | `404` | No goal yet. Check the profile. |
-| `GET /user/profile?user_id=1` | `404` | No profile yet. Start from step 1. |
+| `GET /user/goal` | `200` | Everything is set up. |
+| `GET /user/goal` | `404` | No goal yet. Check the profile. |
+| `GET /user/profile` | `404` | No profile yet. Start from step 1. |
 
 **Suggested UI:**
 - Show the three steps as **one wizard** ("About you" → "Your goal" → "Your plan"). The user sees one form, the frontend sends three requests.
@@ -309,12 +304,11 @@ The backend validates everything (`422` on error), but checking the same rules i
 Creates the profile, or overwrites it if it exists.
 
 ```json
-{ "user_id": 1, "gender": "male", "birth_date": "1996-06-01", "height_cm": 180 }
+{ "gender": "male", "birth_date": "1996-06-01", "height_cm": 180 }
 ```
 
 | Field | Required | Rules |
 |---|---|---|
-| `user_id` | yes | |
 | `gender` | yes | `male` or `female`. Used by the calorie formula. |
 | `birth_date` | yes | `YYYY-MM-DD`, age 18–120. |
 | `height_cm` | yes | `50 < height_cm < 300`, 1 decimal place. |
@@ -336,9 +330,8 @@ Creates the profile, or overwrites it if it exists.
 
 - `age` is calculated from `birth_date` on every request, so it is always current.
 - Changing the profile **does not change the current goal**. To use the new data, ask for a new proposal.
-- Unknown `user_id` gives `404`.
 
-### `GET /user/profile?user_id=1`
+### `GET /user/profile`
 
 Returns the profile in the same shape. `404` when the user has no profile yet.
 
@@ -348,11 +341,10 @@ Returns the profile in the same shape. `404` when the user has no profile yet.
 
 ### `POST /user/goal/proposal`
 
-Calculates calories and macros from the profile and the given parameters. **Saves nothing.**
+Calculates calories and macros from the profile and the given parameters. **Saves nothing.** The user needs a profile, otherwise `404`.
 
 ```json
 {
-  "user_id": 1,
   "weight_kg": 85,
   "activity_level": "moderate",
   "goal_type": "lose",
@@ -363,7 +355,6 @@ Calculates calories and macros from the profile and the given parameters. **Save
 
 | Field | Required | Rules |
 |---|---|---|
-| `user_id` | yes | The user needs a profile, otherwise `404`. |
 | `weight_kg` | yes | Current weight. |
 | `activity_level` | yes | `sedentary`, `light`, `moderate`, `active`, `very_active`. See [Translations](#translations). |
 | `goal_type` | yes | `lose`, `maintain` or `gain`. |
@@ -412,7 +403,6 @@ Saves a goal. The body is the proposal request plus the limits the user accepted
 
 ```json
 {
-  "user_id": 1,
   "weight_kg": 85,
   "activity_level": "moderate",
   "goal_type": "lose",
@@ -470,7 +460,7 @@ const isCritical = (value, proposed) => deviation(value, proposed) > 0.10;
 const macroCalories = (p, c, f) => 4 * p + 4 * c + 9 * f;
 ```
 
-### `GET /user/goal?user_id=1&date=YYYY-MM-DD`
+### `GET /user/goal?date=YYYY-MM-DD`
 
 Returns the goal that was valid on the given day. Without `date`, today's goal.
 
@@ -503,11 +493,11 @@ Saving a goal ([`POST /user/goal`](#post-usergoal)) also adds a weigh-in for tod
 ### `POST /user/weight`
 
 ```json
-{ "user_id": 1, "weight_kg": 83.4 }
+{ "weight_kg": 83.4 }
 ```
 
 - Saves the weight for today. It works **once a day**: if today already has an entry (from a weigh-in or from saving a goal), the response is `409` and the entry is not changed. To change it, use [`PUT /user/weight/{users_weight_id}`](#put-userweightusers_weight_id). Deleting today's entry makes a new weigh-in possible.
-- Works without a profile or a goal. Unknown `user_id` gives `404`.
+- Works without a profile or a goal.
 - **The goal is not changed** and no new calories or macros are calculated.
 
 **Response `201`:**
@@ -549,7 +539,7 @@ Deletes an entry from the history. It cannot be undone, so ask the user to confi
 
 ## Progress
 
-### `GET /user/progress?user_id=1`
+### `GET /user/progress`
 
 All goals and weights of the user, oldest first. For the weight chart with the goal changes marked on it.
 
@@ -562,23 +552,22 @@ All goals and weights of the user, oldest first. For the weight chart with the g
 
 Use `date` for the weight axis. Use `id` for the edit and delete actions in the history list.
 
-A user without any goals or weights, or an unknown `user_id`, gets `200` with two empty lists, not `404`.
+A user without any goals or weights gets `200` with two empty lists, not `404`.
 
 ---
 
 ## Daily summary
 
-### `GET /user/summary?user_id=1&date_from=YYYY-MM-DD&date_to=YYYY-MM-DD`
+### `GET /user/summary?date_from=YYYY-MM-DD&date_to=YYYY-MM-DD`
 
 What the user ate per day, next to the goal of that day.
 
 | Query param | Required | Meaning |
 |---|---|---|
-| `user_id` | yes | |
 | `date_from` | yes | First day. |
 | `date_to` | no | Last day, defaults to `date_from`. Not earlier than `date_from`. The range covers at most 366 days, both ends included (e.g. `2026-01-01` to `2027-01-01`). Otherwise `400`. |
 
-One day: `?user_id=1&date_from=2026-12-01`. Last week: `?user_id=1&date_from=2026-11-25&date_to=2026-12-01`.
+One day: `?date_from=2026-12-01`. Last week: `?date_from=2026-11-25&date_to=2026-12-01`.
 
 **Response `200`:**
 
@@ -596,7 +585,6 @@ One day: `?user_id=1&date_from=2026-12-01`. Last week: `?user_id=1&date_from=202
 
 - **Every day of the range is returned**, also days without meals (`eaten` is all zeros), so charts have no gaps.
 - `goal` is the goal valid on that day, the same as `GET /user/goal?date=`. `null` when there was none.
-- An unknown `user_id` is not an error: every day has `goal: null` and zeros in `eaten`.
 - `eaten` = the sum of `recipe_nutrition × quantity` of all meals of the day. Days are **UTC** days, the same as `GET /user/meals`.
 
 **Suggested UI: a progress bar per nutrient.**

@@ -128,8 +128,19 @@ def delete_users_weight(db: Session, users_weight: UsersWeightsDb) -> None:
         raise
 
 
-def get_users_weight(db: Session, users_weight_id: int) -> UsersWeightsDb | None:
-    return db.get(UsersWeightsDb, users_weight_id)
+def get_users_weight(
+    db: Session,
+    user_id: int,
+    users_weight_id: int,
+) -> UsersWeightsDb | None:
+    return (
+        db.query(UsersWeightsDb)
+        .filter(
+            UsersWeightsDb.id == users_weight_id,
+            UsersWeightsDb.user_id == user_id,
+        )
+        .first()
+    )
 
 
 def get_users_weight_for_day(

@@ -6,12 +6,11 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from app.api.error_handlers import register_error_handlers
-from app.api.routes import ProductRouter, RecipeRouter, UserRouter
+from app.api.routes import AuthRouter, ProductRouter, RecipeRouter, UserRouter
 from app.db.database import SessionLocal, engine, get_db
 from app.db.models import Base
 from app.db.seed import seed_data
 
-from app.api.routes.auth_router import AuthRouter
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -70,7 +69,6 @@ app.include_router(
     prefix="/api/v1",
     tags=["Recipes"],
 )
-
 
 app.include_router(
     AuthRouter().get_router(),

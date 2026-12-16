@@ -8,6 +8,7 @@ class RecipeServiceInterface(ABC):
     @abstractmethod
     def list_recipes(
         self,
+        user_id: int,
         params: ListRecipesRequest,
         db: Session,
     ) -> ListRecipesResponse:

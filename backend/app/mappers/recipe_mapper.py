@@ -31,12 +31,12 @@ class RecipeMapper:
         return DbRecipeDifficulty[difficulty.name]
 
     @staticmethod
-    def to_recipe_query(request: ListRecipesRequest) -> RecipeQuery:
+    def to_recipe_query(user_id: int, request: ListRecipesRequest) -> RecipeQuery:
         filters = request.filters or RecipeFilters()
         sort = request.sort
 
         return RecipeQuery(
-            user_id=request.user_id,
+            user_id=user_id,
             id=filters.id,
             name=filters.name,
             time=QueryMapper.to_number_filter(filters.time),
