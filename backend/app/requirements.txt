@@ -13,4 +13,4 @@ python-dotenv
 
 # Auth
 pyjwt
-bcrypt
+bcrypt>=5,<6

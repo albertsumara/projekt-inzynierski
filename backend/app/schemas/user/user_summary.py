@@ -4,7 +4,6 @@ from pydantic import BaseModel
 
 
 class GetUsersSummaryRequest(BaseModel):
-    user_id: int
     date_from: Date
     date_to: Date | None = None
 

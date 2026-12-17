@@ -1,6 +1,16 @@
 import { useState } from "react";
 import { getCurrentUser, loginUser, registerUser } from "../api/authApi";
 
+// Same rules as the backend (RegisterRequest).
+const USERNAME_PATTERN = "\\s*[A-Za-z][A-Za-z0-9_]*\\s*";
+const PASSWORD_MIN_LENGTH = 6;
+// bcrypt reads at most 72 bytes, and a Polish letter takes 2 bytes in UTF-8.
+const PASSWORD_MAX_BYTES = 72;
+
+function passwordByteLength(password) {
+  return new TextEncoder().encode(password).length;
+}
+
 export default function AuthPage({ onAuthSuccess }) {
   const [mode, setMode] = useState("login");
   const [name, setName] = useState("");
@@ -11,6 +21,14 @@ export default function AuthPage({ onAuthSuccess }) {
   async function handleSubmit(e) {
     e.preventDefault();
     setError("");
+
+    if (mode === "register" && passwordByteLength(password) > PASSWORD_MAX_BYTES) {
+      setError(
+        `Hasło jest za długie (maksymalnie ${PASSWORD_MAX_BYTES} bajty, polskie znaki liczą się podwójnie).`,
+      );
+      return;
+    }
+
     setLoading(true);
 
     try {
@@ -84,6 +102,8 @@ export default function AuthPage({ onAuthSuccess }) {
               onChange={(e) => setName(e.target.value)}
               minLength={3}
               maxLength={50}
+              pattern={USERNAME_PATTERN}
+              title="Od 3 do 50 znaków: litery łacińskie, cyfry i _. Musi zaczynać się od litery."
               required
               placeholder="np. Julia"
               style={{
@@ -104,8 +124,8 @@ export default function AuthPage({ onAuthSuccess }) {
               type="password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              minLength={6}
-              maxLength={128}
+              minLength={PASSWORD_MIN_LENGTH}
+              maxLength={PASSWORD_MAX_BYTES}
               required
               placeholder="Minimum 6 znaków"
               style={{

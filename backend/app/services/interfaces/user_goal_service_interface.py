@@ -23,6 +23,7 @@ class UserGoalServiceInterface(ABC):
     @abstractmethod
     def set_users_profile(
         self,
+        user_id: int,
         request: SetUsersProfileRequest,
         db: Session,
     ) -> UsersProfile:
@@ -35,22 +36,34 @@ class UserGoalServiceInterface(ABC):
     @abstractmethod
     def propose_users_goal(
         self,
+        user_id: int,
         request: UsersGoalProposalRequest,
         db: Session,
     ) -> UsersGoalProposal:
         pass
 
     @abstractmethod
-    def set_users_goal(self, request: SetUsersGoalRequest, db: Session) -> UsersGoal:
+    def set_users_goal(
+        self,
+        user_id: int,
+        request: SetUsersGoalRequest,
+        db: Session,
+    ) -> UsersGoal:
         pass
 
     @abstractmethod
-    def get_users_goal(self, request: GetUsersGoalRequest, db: Session) -> UsersGoal:
+    def get_users_goal(
+        self,
+        user_id: int,
+        request: GetUsersGoalRequest,
+        db: Session,
+    ) -> UsersGoal:
         pass
 
     @abstractmethod
     def add_users_weight(
         self,
+        user_id: int,
         request: AddUsersWeightRequest,
         db: Session,
     ) -> UsersWeight:
@@ -59,6 +72,7 @@ class UserGoalServiceInterface(ABC):
     @abstractmethod
     def edit_users_weight(
         self,
+        user_id: int,
         users_weight_id: int,
         request: EditUsersWeightRequest,
         db: Session,
@@ -66,7 +80,12 @@ class UserGoalServiceInterface(ABC):
         pass
 
     @abstractmethod
-    def remove_users_weight(self, users_weight_id: int, db: Session) -> None:
+    def remove_users_weight(
+        self,
+        user_id: int,
+        users_weight_id: int,
+        db: Session,
+    ) -> None:
         pass
 
     @abstractmethod
@@ -76,6 +95,7 @@ class UserGoalServiceInterface(ABC):
     @abstractmethod
     def get_users_summary(
         self,
+        user_id: int,
         request: GetUsersSummaryRequest,
         db: Session,
     ) -> UsersSummaryResponse:

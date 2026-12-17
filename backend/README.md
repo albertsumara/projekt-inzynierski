@@ -1,12 +1,19 @@
 to run backend you have to from ./backend:
 
-- pip install -r requirements.txt
+- pip install -r app/requirements.txt
 - docker compose up
 - python -m uvicorn app.main:app --reload
 
+The database is recreated and seeded on every start. Log in as `TestUser` /
+`test1234` (API docs: [docs/api](../docs/api/README.md)).
+
+JWT tokens are signed with `JWT_SECRET_KEY` from `.env` (`.env.test` for tests).
+The committed value is for development only; set your own secret in any other
+environment.
+
 ## Tests
 
-Product, user, and recipe API tests use the real routers and services with a
+Auth, product, user, and recipe API tests use the real routers and services with a
 dedicated PostgreSQL database. The API runs in-process through FastAPI's
 `TestClient`, so a separate Uvicorn process is not required. Image recognition
 uses a deterministic fake classifier; image loading and validation use the

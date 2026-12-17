@@ -20,12 +20,14 @@ from app.db.repositories.product_repository import (
     get_product_by_ml,
     get_product_ml_ids,
 )
+from app.db.repositories.user_repository import get_user_by_name
 from app.mappers.user_goal_mapper import UserGoalMapper
-from app.mappers.user_mapper import UserMapper
+from app.schemas.user.auth import RegisterRequest
 from app.schemas.user.user import User
 from app.schemas.user.user_meal import UsersMealSeed
 from app.schemas.user.user_product import UsersProductSeed
 from app.schemas.user.user_profile import UsersProfileSeed
+from app.services.auth_service import AuthService
 from app.services.nutrition_service import NutritionService
 
 
@@ -47,16 +49,18 @@ def _seed_users(db: Session) -> bool:
     with USERS_SEED_PATH.open("r", encoding="utf-8") as file:
         users_data = json.load(file)
 
-    existing_names = {name for (name,) in db.query(UserDb.name).all()}
+    auth_service = AuthService()
     added_user = False
 
     for user_data in users_data:
         user = User.model_validate(user_data)
-        if user.name in existing_names:
+        if get_user_by_name(db, user.name) is not None:
             continue
 
-        db.add(UserMapper.to_create_user(user))
-        existing_names.add(user.name)
+        # Real registration: same validation and password hashing as the API.
+        auth_service.register(
+            RegisterRequest(name=user.name, password=user.password), db
+        )
         added_user = True
 
     return added_user

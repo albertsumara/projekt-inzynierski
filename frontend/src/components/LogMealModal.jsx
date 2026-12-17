@@ -1,6 +1,5 @@
 import { useMemo, useState } from "react";
 import { addUserMeal } from "../api/userApi";
-import { CURRENT_USER_ID } from "../config/constants";
 import {
   formatNumber,
   formatRecipeIngredientAmount,
@@ -76,7 +75,6 @@ export default function LogMealModal({
 
     try {
       const created = await addUserMeal({
-        user_id: CURRENT_USER_ID,
         recipe_id: recipe.id,
         quantity: roundedQty,
         consume_products: consumeProducts,

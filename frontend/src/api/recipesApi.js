@@ -1,10 +1,7 @@
 import { apiRequest } from "./client";
 
-export async function listRecipes({ user_id, filters, sort } = {}) {
+export async function listRecipes({ filters, sort } = {}) {
   const body = {};
-  if (user_id !== undefined && user_id !== null) {
-    body.user_id = user_id;
-  }
   if (filters && Object.keys(filters).length > 0) {
     body.filters = filters;
   }
@@ -17,9 +14,8 @@ export async function listRecipes({ user_id, filters, sort } = {}) {
   });
 }
 
-export async function getRecipe(recipeId, userId) {
+export async function getRecipe(recipeId) {
   const data = await listRecipes({
-    user_id: userId,
     filters: { id: recipeId },
   });
   return data?.recipes?.[0] ?? null;

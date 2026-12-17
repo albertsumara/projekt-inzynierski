@@ -1,17 +1,23 @@
 from typing import List, Optional
 
-from sqlalchemy import Integer, String
+from sqlalchemy import Index, Integer, String, text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from .base_db import Base
 
+USERS_NAME_LOWER_KEY = "users_name_lower_key"
+
 
 class UserDb(Base):
     __tablename__ = "users"
+    __table_args__ = (
+        # Usernames are unique case-insensitively ("test_name" and "Test_Name" are one name).
+        Index(USERS_NAME_LOWER_KEY, text("lower(name)"), unique=True),
+    )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
     name: Mapped[str] = mapped_column(String, nullable=False, unique=True)
-    password_hash: Mapped[Optional[str]] = mapped_column(String, nullable=True)
+    password_hash: Mapped[str] = mapped_column(String, nullable=False)
 
     users_products: Mapped[List["UsersProductsDb"]] = relationship(
         back_populates="user"

@@ -8,7 +8,3 @@ class RecipeDbError(RecipeError):
 
 class RecipeNotFoundError(RecipeDbError):
     """Raised when a recipe with the given ID does not exist."""
-
-
-class RecipeSortRequiresUserError(RecipeError):
-    """Raised when sorting by user's products is requested without a user ID."""

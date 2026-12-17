@@ -19,10 +19,9 @@ from sqlalchemy.exc import IntegrityError
 pytestmark = pytest.mark.integration
 
 
-def _profile_payload(user_id, **extra) -> dict[str, object]:
+def _profile_payload(**extra) -> dict[str, object]:
     today = utc_today()
     values = {
-        "user_id": user_id,
         "gender": Gender.MALE,
         "birth_date": date(today.year - 23, 1, 1),
         "height_cm": Decimal("180"),
@@ -31,9 +30,8 @@ def _profile_payload(user_id, **extra) -> dict[str, object]:
     return SetUsersProfileRequest(**values).model_dump(mode="json")
 
 
-def _goal_payload(user_id, **extra) -> dict[str, object]:
+def _goal_payload(**extra) -> dict[str, object]:
     values = {
-        "user_id": user_id,
         "weight_kg": Decimal("78"),
         "activity_level": ActivityLevel.MODERATE,
         "goal_type": GoalType.LOSE,
@@ -48,17 +46,11 @@ def _goal_payload(user_id, **extra) -> dict[str, object]:
     return SetUsersGoalRequest(**values).model_dump(mode="json")
 
 
-def test_set_users_profile_creates_and_updates_profile(
-    api_client, seeded_user_without_profile
-):
-    user_id = seeded_user_without_profile.id
-
-    create_response = api_client.put(
-        "/api/v1/user/profile", json=_profile_payload(user_id)
-    )
+def test_set_users_profile_creates_and_updates_profile(api_client):
+    create_response = api_client.put("/api/v1/user/profile", json=_profile_payload())
     update_response = api_client.put(
         "/api/v1/user/profile",
-        json=_profile_payload(user_id, height_cm=Decimal("185")),
+        json=_profile_payload(height_cm=Decimal("185")),
     )
 
     assert create_response.status_code == 200
@@ -68,15 +60,9 @@ def test_set_users_profile_creates_and_updates_profile(
     assert update_response.json()["id"] == create_response.json()["id"]
     assert update_response.json()["height_cm"] == 185
 
-    get_response = api_client.get("/api/v1/user/profile", params={"user_id": user_id})
+    get_response = api_client.get("/api/v1/user/profile")
     assert get_response.status_code == 200
     assert get_response.json()["height_cm"] == 185
-
-
-def test_set_users_profile_ignores_body_user_id(api_client):
-    response = api_client.put("/api/v1/user/profile", json=_profile_payload(999_999))
-
-    assert response.status_code == 200
 
 
 @pytest.mark.parametrize(
@@ -90,7 +76,7 @@ def test_set_users_profile_ignores_body_user_id(api_client):
 def test_set_users_profile_rejects_invalid_values(
     api_client, seeded_user_without_profile, field_values
 ):
-    payload = {**_profile_payload(seeded_user_without_profile.id), **field_values}
+    payload = {**_profile_payload(), **field_values}
 
     response = api_client.put("/api/v1/user/profile", json=payload)
 
@@ -102,7 +88,6 @@ def test_get_missing_users_profile_raises_not_found(
 ):
     response = api_client.get(
         "/api/v1/user/profile",
-        params={"user_id": seeded_user_without_profile.id},
     )
 
     assert response.status_code == 404
@@ -112,7 +97,6 @@ def test_propose_users_goal_uses_profile(api_client, seeded_user):
     response = api_client.post(
         "/api/v1/user/goal/proposal",
         json={
-            "user_id": seeded_user.id,
             "weight_kg": 78,
             "activity_level": "moderate",
             "goal_type": "lose",
@@ -140,7 +124,6 @@ def test_propose_maintenance_ignores_target(api_client, seeded_user):
     response = api_client.post(
         "/api/v1/user/goal/proposal",
         json={
-            "user_id": seeded_user.id,
             "weight_kg": 78,
             "activity_level": "moderate",
             "goal_type": "maintain",
@@ -157,7 +140,6 @@ def test_propose_users_goal_requires_profile(api_client, seeded_user_without_pro
     response = api_client.post(
         "/api/v1/user/goal/proposal",
         json={
-            "user_id": seeded_user_without_profile.id,
             "weight_kg": 78,
             "activity_level": "moderate",
             "goal_type": "maintain",
@@ -183,7 +165,6 @@ def test_propose_users_goal_rejects_invalid_target(
     api_client, seeded_user, field_values
 ):
     payload = {
-        "user_id": seeded_user.id,
         "weight_kg": 78,
         "activity_level": "moderate",
         "goal_type": "lose",
@@ -198,7 +179,7 @@ def test_propose_users_goal_rejects_invalid_target(
 
 
 def test_set_users_goal_closes_previous_goal(api_client, seeded_user):
-    response = api_client.post("/api/v1/user/goal", json=_goal_payload(seeded_user.id))
+    response = api_client.post("/api/v1/user/goal", json=_goal_payload())
 
     assert response.status_code == 201
     body = response.json()
@@ -207,7 +188,7 @@ def test_set_users_goal_closes_previous_goal(api_client, seeded_user):
     assert body["valid_to"] is None
 
     progress = api_client.get(
-        "/api/v1/user/progress", params={"user_id": seeded_user.id}
+        "/api/v1/user/progress",
     ).json()
     previous_goal, new_goal = progress["users_goals"]
     assert previous_goal["goal_type"] == "maintain"
@@ -219,7 +200,7 @@ def test_set_users_goal_closes_previous_goal(api_client, seeded_user):
 def test_set_users_goal_keeps_users_values(api_client, seeded_user):
     response = api_client.post(
         "/api/v1/user/goal",
-        json=_goal_payload(seeded_user.id, calories=1000, protein=0),
+        json=_goal_payload(calories=1000, protein=0),
     )
 
     assert response.status_code == 201
@@ -230,12 +211,12 @@ def test_set_users_goal_keeps_users_values(api_client, seeded_user):
 def test_set_users_goal_saves_weight_as_todays_weigh_in(api_client, seeded_user):
     response = api_client.post(
         "/api/v1/user/goal",
-        json=_goal_payload(seeded_user.id, weight_kg=Decimal("81.5")),
+        json=_goal_payload(weight_kg=Decimal("81.5")),
     )
 
     assert response.status_code == 201
     weights = api_client.get(
-        "/api/v1/user/progress", params={"user_id": seeded_user.id}
+        "/api/v1/user/progress",
     ).json()["users_weights"]
     assert [(w["date"], w["weight_kg"]) for w in weights] == [
         (utc_today().isoformat(), 81.5)
@@ -243,17 +224,15 @@ def test_set_users_goal_saves_weight_as_todays_weigh_in(api_client, seeded_user)
 
 
 def test_set_users_goal_overwrites_todays_weigh_in(api_client, seeded_user):
-    weigh_in = api_client.post(
-        "/api/v1/user/weight", json={"user_id": seeded_user.id, "weight_kg": 79}
-    ).json()
+    weigh_in = api_client.post("/api/v1/user/weight", json={"weight_kg": 79}).json()
 
     api_client.post(
         "/api/v1/user/goal",
-        json=_goal_payload(seeded_user.id, weight_kg=Decimal("78.2")),
+        json=_goal_payload(weight_kg=Decimal("78.2")),
     )
 
     weights = api_client.get(
-        "/api/v1/user/progress", params={"user_id": seeded_user.id}
+        "/api/v1/user/progress",
     ).json()["users_weights"]
     assert len(weights) == 1
     assert weights[0]["id"] == weigh_in["id"]
@@ -263,7 +242,7 @@ def test_set_users_goal_overwrites_todays_weigh_in(api_client, seeded_user):
 def test_set_users_goal_requires_profile(api_client, seeded_user_without_profile):
     response = api_client.post(
         "/api/v1/user/goal",
-        json=_goal_payload(seeded_user_without_profile.id),
+        json=_goal_payload(),
     )
 
     assert response.status_code == 404
@@ -271,20 +250,17 @@ def test_set_users_goal_requires_profile(api_client, seeded_user_without_profile
 
 def test_get_users_goal_returns_goal_valid_on_given_day(api_client, seeded_user):
     seeded_goal = api_client.get(
-        "/api/v1/user/goal", params={"user_id": seeded_user.id}
+        "/api/v1/user/goal",
     ).json()
-    new_goal = api_client.post(
-        "/api/v1/user/goal", json=_goal_payload(seeded_user.id)
-    ).json()
+    new_goal = api_client.post("/api/v1/user/goal", json=_goal_payload()).json()
 
     yesterday = api_client.get(
         "/api/v1/user/goal",
         params={
-            "user_id": seeded_user.id,
             "date": (utc_today() - timedelta(days=1)).isoformat(),
         },
     )
-    today = api_client.get("/api/v1/user/goal", params={"user_id": seeded_user.id})
+    today = api_client.get("/api/v1/user/goal")
 
     assert yesterday.status_code == 200
     assert yesterday.json()["id"] == seeded_goal["id"]
@@ -295,7 +271,6 @@ def test_get_users_goal_before_first_goal_raises_not_found(api_client, seeded_us
     response = api_client.get(
         "/api/v1/user/goal",
         params={
-            "user_id": seeded_user.id,
             "date": (utc_today() - timedelta(days=31)).isoformat(),
         },
     )
@@ -307,7 +282,7 @@ def test_expired_goal_switches_to_maintenance(
     api_client, db_session, seeded_user_without_profile
 ):
     user_id = seeded_user_without_profile.id
-    api_client.put("/api/v1/user/profile", json=_profile_payload(user_id))
+    api_client.put("/api/v1/user/profile", json=_profile_payload())
     target_date = utc_today() - timedelta(days=2)
     expired_goal = UsersGoalsDb(
         user_id=user_id,
@@ -331,7 +306,7 @@ def test_expired_goal_switches_to_maintenance(
     db_session.add_all([expired_goal, weigh_in_before_goal])
     db_session.commit()
 
-    response = api_client.get("/api/v1/user/goal", params={"user_id": user_id})
+    response = api_client.get("/api/v1/user/goal")
 
     assert response.status_code == 200
     body = response.json()
@@ -353,7 +328,7 @@ def test_expired_goal_uses_weigh_in_made_during_the_goal(
     api_client, db_session, seeded_user_without_profile
 ):
     user_id = seeded_user_without_profile.id
-    api_client.put("/api/v1/user/profile", json=_profile_payload(user_id))
+    api_client.put("/api/v1/user/profile", json=_profile_payload())
     expired_goal = UsersGoalsDb(
         user_id=user_id,
         goal_type=GoalType.LOSE,
@@ -375,7 +350,7 @@ def test_expired_goal_uses_weigh_in_made_during_the_goal(
     db_session.add_all([expired_goal, weigh_in_during_goal])
     db_session.commit()
 
-    response = api_client.get("/api/v1/user/goal", params={"user_id": user_id})
+    response = api_client.get("/api/v1/user/goal")
 
     assert response.status_code == 200
     assert response.json()["weight_kg"] == 78
@@ -407,12 +382,12 @@ def test_add_users_weight_saves_weight_and_keeps_goal(
     api_client, db_session, seeded_user
 ):
     goal_before = api_client.get(
-        "/api/v1/user/goal", params={"user_id": seeded_user.id}
+        "/api/v1/user/goal",
     ).json()
 
     response = api_client.post(
         "/api/v1/user/weight",
-        json={"user_id": seeded_user.id, "weight_kg": 76},
+        json={"weight_kg": 76},
     )
 
     assert response.status_code == 201
@@ -424,49 +399,34 @@ def test_add_users_weight_saves_weight_and_keeps_goal(
         db_session.query(UsersWeightsDb).filter_by(user_id=seeded_user.id).count() == 1
     )
 
-    goal = api_client.get("/api/v1/user/goal", params={"user_id": seeded_user.id})
+    goal = api_client.get("/api/v1/user/goal")
     assert goal.json() == goal_before  # the goal itself is not changed
 
 
 def test_add_users_weight_works_without_goal(api_client, seeded_user_without_profile):
     response = api_client.post(
         "/api/v1/user/weight",
-        json={"user_id": seeded_user_without_profile.id, "weight_kg": 76},
+        json={"weight_kg": 76},
     )
 
     assert response.status_code == 201
-
-
-def test_add_users_weight_ignores_body_user_id(api_client):
-    response = api_client.post(
-        "/api/v1/user/weight", json={"user_id": 999999, "weight_kg": 76}
-    )
-
-    assert response.status_code == 201
-
 
 
 def test_add_users_weight_twice_a_day_is_rejected(api_client, seeded_user):
-    first = api_client.post(
-        "/api/v1/user/weight", json={"user_id": seeded_user.id, "weight_kg": 78.4}
-    ).json()
-    second = api_client.post(
-        "/api/v1/user/weight", json={"user_id": seeded_user.id, "weight_kg": 77.9}
-    )
+    first = api_client.post("/api/v1/user/weight", json={"weight_kg": 78.4}).json()
+    second = api_client.post("/api/v1/user/weight", json={"weight_kg": 77.9})
 
     assert second.status_code == 409
     weights = api_client.get(
-        "/api/v1/user/progress", params={"user_id": seeded_user.id}
+        "/api/v1/user/progress",
     ).json()["users_weights"]
     assert [(w["id"], w["weight_kg"]) for w in weights] == [(first["id"], 78.4)]
 
 
 def test_add_users_weight_after_goal_set_today_is_rejected(api_client, seeded_user):
-    api_client.post("/api/v1/user/goal", json=_goal_payload(seeded_user.id))
+    api_client.post("/api/v1/user/goal", json=_goal_payload())
 
-    response = api_client.post(
-        "/api/v1/user/weight", json={"user_id": seeded_user.id, "weight_kg": 76}
-    )
+    response = api_client.post("/api/v1/user/weight", json={"weight_kg": 76})
 
     assert response.status_code == 409
 
@@ -474,7 +434,7 @@ def test_add_users_weight_after_goal_set_today_is_rejected(api_client, seeded_us
 def test_add_users_weight_concurrent_duplicate_is_rejected(
     api_client, seeded_user, monkeypatch
 ):
-    payload = {"user_id": seeded_user.id, "weight_kg": 78.4}
+    payload = {"weight_kg": 78.4}
     api_client.post("/api/v1/user/weight", json=payload)
     # Simulates a second request that checked for today's entry too early.
     monkeypatch.setattr(
@@ -488,9 +448,7 @@ def test_add_users_weight_concurrent_duplicate_is_rejected(
 
 
 def test_edit_todays_users_weight_is_not_limited(api_client, seeded_user):
-    weigh_in = api_client.post(
-        "/api/v1/user/weight", json={"user_id": seeded_user.id, "weight_kg": 78.4}
-    ).json()
+    weigh_in = api_client.post("/api/v1/user/weight", json={"weight_kg": 78.4}).json()
 
     for weight_kg in (78.1, 77.9):
         response = api_client.put(
@@ -538,15 +496,13 @@ def test_remove_users_weight_deletes_only_given_entry(
     )
     db_session.add(past_weight)
     db_session.commit()
-    today = api_client.post(
-        "/api/v1/user/weight", json={"user_id": seeded_user.id, "weight_kg": 78.4}
-    ).json()
+    today = api_client.post("/api/v1/user/weight", json={"weight_kg": 78.4}).json()
 
     response = api_client.delete(f"/api/v1/user/weight/{past_weight.id}")
 
     assert response.status_code == 204
     progress = api_client.get(
-        "/api/v1/user/progress", params={"user_id": seeded_user.id}
+        "/api/v1/user/progress",
     ).json()
     assert [w["id"] for w in progress["users_weights"]] == [today["id"]]
 
@@ -554,23 +510,19 @@ def test_remove_users_weight_deletes_only_given_entry(
 def test_remove_todays_users_weight_keeps_goal_and_allows_new_weigh_in(
     api_client, seeded_user
 ):
-    goal = api_client.post(
-        "/api/v1/user/goal", json=_goal_payload(seeded_user.id)
-    ).json()
+    goal = api_client.post("/api/v1/user/goal", json=_goal_payload()).json()
     weights = api_client.get(
-        "/api/v1/user/progress", params={"user_id": seeded_user.id}
+        "/api/v1/user/progress",
     ).json()["users_weights"]
 
     response = api_client.delete(f"/api/v1/user/weight/{weights[0]['id']}")
 
     assert response.status_code == 204
     active_goal = api_client.get(
-        "/api/v1/user/goal", params={"user_id": seeded_user.id}
+        "/api/v1/user/goal",
     ).json()
     assert active_goal == goal
-    weigh_in = api_client.post(
-        "/api/v1/user/weight", json={"user_id": seeded_user.id, "weight_kg": 77}
-    )
+    weigh_in = api_client.post("/api/v1/user/weight", json={"weight_kg": 77})
     assert weigh_in.status_code == 201
 
 
@@ -590,12 +542,10 @@ def test_users_progress_lists_goals_and_weights(api_client, db_session, seeded_u
         )
     )
     db_session.commit()
-    api_client.post(
-        "/api/v1/user/weight", json={"user_id": seeded_user.id, "weight_kg": 77.9}
-    )
+    api_client.post("/api/v1/user/weight", json={"weight_kg": 77.9})
 
     response = api_client.get(
-        "/api/v1/user/progress", params={"user_id": seeded_user.id}
+        "/api/v1/user/progress",
     )
 
     assert response.status_code == 200
@@ -619,7 +569,6 @@ def test_add_meal_without_goal_raises_goal_not_found(
     response = api_client.post(
         "/api/v1/user/meal",
         json={
-            "user_id": seeded_user_without_profile.id,
             "recipe_id": seeded_recipe.id,
         },
     )
@@ -633,7 +582,6 @@ def test_users_product_does_not_require_goal(
     response = api_client.post(
         "/api/v1/user/product",
         json={
-            "user_id": seeded_user_without_profile.id,
             "product_id": seeded_product.id,
         },
     )
@@ -666,7 +614,6 @@ def test_users_summary_sums_meals_and_shows_goal_per_day(
     response = api_client.get(
         "/api/v1/user/summary",
         params={
-            "user_id": seeded_user.id,
             "date_from": (today - timedelta(days=40)).isoformat(),
             "date_to": today.isoformat(),
         },
@@ -697,7 +644,7 @@ def test_users_summary_sums_meals_and_shows_goal_per_day(
 def test_users_summary_for_single_day(api_client, seeded_user):
     response = api_client.get(
         "/api/v1/user/summary",
-        params={"user_id": seeded_user.id, "date_from": utc_today().isoformat()},
+        params={"date_from": utc_today().isoformat()},
     )
 
     assert response.status_code == 200
@@ -718,7 +665,6 @@ def test_users_summary_rejects_invalid_range(
     response = api_client.get(
         "/api/v1/user/summary",
         params={
-            "user_id": seeded_user.id,
             "date_from": date_from.isoformat(),
             "date_to": date_to.isoformat(),
         },

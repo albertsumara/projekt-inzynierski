@@ -6,6 +6,8 @@ from app.schemas.product.product import AddProductRequest, Product
 from models.image_classifier import ImageClassifier
 from PIL import Image
 
+TEST_PASSWORD_HASH = "not-a-real-bcrypt-hash"
+
 
 class DeterministicImageClassifier(ImageClassifier):
     def recognize(self, image: Image.Image) -> list[dict[str, int | float]]:

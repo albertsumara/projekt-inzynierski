@@ -20,18 +20,19 @@ from app.errors.user_errors import UsersProductNotFoundError
 from app.schemas.user.user_product import AddProductToUserRequest
 from app.services.user_service import UserService
 
+from tests.helpers import TEST_PASSWORD_HASH
+
 pytestmark = pytest.mark.integration
 
 
 def test_add_and_list_user_product_uses_database(
     api_client, db_session, seeded_product, seeded_user
 ):
-    other_user = UserDb(name="Other user")
+    other_user = UserDb(name="OtherUser", password_hash=TEST_PASSWORD_HASH)
     db_session.add(other_user)
     db_session.commit()
 
     payload = AddProductToUserRequest(
-        user_id=seeded_user.id,
         product_id=seeded_product.id,
         quantity=2,
         quantity_measurement=100,
@@ -45,7 +46,7 @@ def test_add_and_list_user_product_uses_database(
 
     list_response = api_client.post(
         "/api/v1/user/products",
-        json={"user_id": seeded_user.id},
+        json={},
     )
 
     assert list_response.status_code == 200
@@ -59,21 +60,19 @@ def test_add_and_list_user_product_uses_database(
     assert user_product["total_measurement"] == 200
     assert user_product["shelf_life_left"] == 7
 
+
 def test_add_user_product_defaults_unit_to_average_size(
     api_client, seeded_user, seeded_product
 ):
     api_client.post(
         "/api/v1/user/product",
         json={
-            "user_id": seeded_user.id,
             "product_id": seeded_product.id,
             "quantity": 3,
         },
     )
 
-    response = api_client.post(
-        "/api/v1/user/products", json={"user_id": seeded_user.id}
-    )
+    response = api_client.post("/api/v1/user/products", json={})
 
     [user_product] = response.json()["users_products"]
     assert user_product["quantity"] == 3
@@ -108,9 +107,7 @@ def test_list_user_products_keeps_package_size_after_meal(
     _add_fridge_product(db_session, seeded_user, milk, 2)
 
     _add_meal(api_client, seeded_user, recipe, consume_products=True)
-    response = api_client.post(
-        "/api/v1/user/products", json={"user_id": seeded_user.id}
-    )
+    response = api_client.post("/api/v1/user/products", json={})
 
     [user_product] = response.json()["users_products"]
     assert user_product["quantity"] == 1.8
@@ -118,20 +115,8 @@ def test_list_user_products_keeps_package_size_after_meal(
     assert user_product["total_measurement"] == 1800
 
 
-def test_add_product_ignores_body_user_id(api_client, seeded_product):
-    payload = AddProductToUserRequest(
-        user_id=999_999,
-        product_id=seeded_product.id,
-    ).model_dump(mode="json")
-
-    response = api_client.post("/api/v1/user/product", json=payload)
-
-    assert response.status_code == 201
-
-
 def test_add_missing_product_to_user_raises_not_found(api_client, seeded_user):
     payload = AddProductToUserRequest(
-        user_id=seeded_user.id,
         product_id=999_999,
     ).model_dump(mode="json")
 
@@ -140,15 +125,8 @@ def test_add_missing_product_to_user_raises_not_found(api_client, seeded_user):
     assert response.status_code == 404
 
 
-def test_list_user_products_works_without_body_user_id(api_client):
-    response = api_client.post("/api/v1/user/products", json={})
-
-    assert response.status_code == 200
-
-
 def test_remove_user_product_uses_database(api_client, seeded_user, seeded_product):
     payload = AddProductToUserRequest(
-        user_id=seeded_user.id,
         product_id=seeded_product.id,
     ).model_dump(mode="json")
     add_response = api_client.post("/api/v1/user/product", json=payload)
@@ -157,7 +135,7 @@ def test_remove_user_product_uses_database(api_client, seeded_user, seeded_produ
 
     list_response = api_client.post(
         "/api/v1/user/products",
-        json={"user_id": seeded_user.id},
+        json={},
     )
     assert list_response.status_code == 200
     users_product_id = list_response.json()["users_products"][0]["id"]
@@ -168,15 +146,15 @@ def test_remove_user_product_uses_database(api_client, seeded_user, seeded_produ
 
     list_after_removal = api_client.post(
         "/api/v1/user/products",
-        json={"user_id": seeded_user.id},
+        json={},
     )
     assert list_after_removal.status_code == 200
     assert list_after_removal.json()["users_products"] == []
 
 
-def test_remove_missing_user_product_raises_not_found(db_session):
+def test_remove_missing_user_product_raises_not_found(db_session, seeded_user):
     with pytest.raises(UsersProductNotFoundError, match="User's product not found."):
-        UserService.remove_users_product(999_999, db_session)
+        UserService.remove_users_product(seeded_user.id, 999_999, db_session)
 
 
 def test_remove_user_meal_uses_database(
@@ -204,7 +182,7 @@ def test_remove_missing_user_meal_raises_not_found(api_client):
 def test_add_user_meal_defaults_quantity_to_one(api_client, seeded_user, seeded_recipe):
     response = api_client.post(
         "/api/v1/user/meal",
-        json={"user_id": seeded_user.id, "recipe_id": seeded_recipe.id},
+        json={"recipe_id": seeded_recipe.id},
     )
 
     assert response.status_code == 201
@@ -220,7 +198,6 @@ def test_add_user_meal_stores_fractional_quantity(
     response = api_client.post(
         "/api/v1/user/meal",
         json={
-            "user_id": seeded_user.id,
             "recipe_id": seeded_recipe.id,
             "quantity": 0.75,
         },
@@ -239,7 +216,6 @@ def test_add_user_meal_rejects_invalid_quantity(
     response = api_client.post(
         "/api/v1/user/meal",
         json={
-            "user_id": seeded_user.id,
             "recipe_id": seeded_recipe.id,
             "quantity": quantity,
         },
@@ -248,19 +224,10 @@ def test_add_user_meal_rejects_invalid_quantity(
     assert response.status_code == 422
 
 
-def test_add_meal_to_missing_user_raises_not_found(api_client, seeded_recipe):
-    response = api_client.post(
-        "/api/v1/user/meal",
-        json={"user_id": 999_999, "recipe_id": seeded_recipe.id},
-    )
-
-    assert response.status_code == 404
-
-
 def test_add_missing_recipe_to_user_raises_not_found(api_client, seeded_user):
     response = api_client.post(
         "/api/v1/user/meal",
-        json={"user_id": seeded_user.id, "recipe_id": 999_999},
+        json={"recipe_id": 999_999},
     )
 
     assert response.status_code == 404
@@ -292,7 +259,7 @@ def test_list_user_meals_returns_only_meals_from_given_day(
         recipe_id=seeded_recipe.id,
         created_at=day + timedelta(days=1),
     )
-    other_user = UserDb(name="Other user")
+    other_user = UserDb(name="OtherUser", password_hash=TEST_PASSWORD_HASH)
     db_session.add(other_user)
     db_session.flush()
     other_users_meal = UsersMealsDb(
@@ -305,7 +272,7 @@ def test_list_user_meals_returns_only_meals_from_given_day(
 
     response = api_client.get(
         "/api/v1/user/meals",
-        params={"user_id": seeded_user.id, "date": "2026-05-10"},
+        params={"date": "2026-05-10"},
     )
 
     assert response.status_code == 200
@@ -319,7 +286,7 @@ def test_list_user_meals_returns_empty_list_for_day_without_meals(
 ):
     response = api_client.get(
         "/api/v1/user/meals",
-        params={"user_id": seeded_user.id, "date": "2000-01-01"},
+        params={"date": "2000-01-01"},
     )
 
     assert response.status_code == 200
@@ -388,7 +355,7 @@ def _fridge(db_session, user) -> list[FridgeRow]:
 def _add_meal(api_client, user, recipe, **extra):
     return api_client.post(
         "/api/v1/user/meal",
-        json={"user_id": user.id, "recipe_id": recipe.id, **extra},
+        json={"recipe_id": recipe.id, **extra},
     )
 
 
@@ -537,7 +504,6 @@ def test_add_user_meal_for_missing_recipe_does_not_touch_fridge(
     response = api_client.post(
         "/api/v1/user/meal",
         json={
-            "user_id": seeded_user.id,
             "recipe_id": 999_999,
             "consume_products": True,
         },
@@ -730,12 +696,8 @@ def test_remove_user_meal_can_skip_restoring_products(
 
 
 def test_list_user_meals_requires_valid_date(api_client):
-    missing_date = api_client.get("/api/v1/user/meals", params={"user_id": 1})
-    missing_user = api_client.get("/api/v1/user/meals", params={"date": "2026-05-10"})
-    invalid_date = api_client.get(
-        "/api/v1/user/meals", params={"user_id": 1, "date": "not-a-date"}
-    )
+    missing_date = api_client.get("/api/v1/user/meals")
+    invalid_date = api_client.get("/api/v1/user/meals", params={"date": "not-a-date"})
 
     assert missing_date.status_code == 422
-    assert missing_user.status_code == 200
     assert invalid_date.status_code == 422

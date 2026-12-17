@@ -1,9 +1,27 @@
-from pydantic import BaseModel, Field
+from typing import Annotated
+
+from pydantic import BaseModel, Field, StringConstraints
+
+USERNAME_MIN_LENGTH = 3
+USERNAME_MAX_LENGTH = 50
+PASSWORD_MIN_LENGTH = 6
+
+# Latin letters, digits and "_"; must start with a letter. Spaces around are trimmed
+# before the length and pattern checks.
+Username = Annotated[
+    str,
+    StringConstraints(
+        strip_whitespace=True,
+        min_length=USERNAME_MIN_LENGTH,
+        max_length=USERNAME_MAX_LENGTH,
+        pattern=r"^[A-Za-z][A-Za-z0-9_]*$",
+    ),
+]
 
 
 class RegisterRequest(BaseModel):
-    name: str = Field(min_length=3, max_length=50)
-    password: str = Field(min_length=6, max_length=128)
+    name: Username
+    password: str = Field(min_length=PASSWORD_MIN_LENGTH)
 
 
 class TokenResponse(BaseModel):

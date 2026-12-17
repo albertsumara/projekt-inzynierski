@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { getCurrentUser, logoutUser } from "./api/authApi";
-import { getAuthToken } from "./api/client";
+import { AUTH_LOGOUT_EVENT, getAuthToken } from "./api/client";
 import { getUserGoal } from "./api/userApi";
 import Navbar from "./components/Navbar";
 import AuthPage from "./pages/AuthPage";
@@ -33,12 +33,18 @@ export default function App() {
   }, []);
 
   useEffect(() => {
+    window.addEventListener(AUTH_LOGOUT_EVENT, handleLogout);
+    return () => window.removeEventListener(AUTH_LOGOUT_EVENT, handleLogout);
+  }, []);
+
+  useEffect(() => {
+    // handleLogout resets hasGoal, so a logged-out user needs nothing here.
     if (!user) {
       return;
     }
 
     let active = true;
-    getUserGoal(user.id)
+    getUserGoal()
       .then((goal) => {
         if (active) setHasGoal(Boolean(goal));
       })
@@ -59,9 +65,7 @@ export default function App() {
 
   if (authLoading) {
     return (
-      <div style={{ padding: "2rem", textAlign: "center" }}>
-        Ładowanie...
-      </div>
+      <div style={{ padding: "2rem", textAlign: "center" }}>Ładowanie...</div>
     );
   }
 

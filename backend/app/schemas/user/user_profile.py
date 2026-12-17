@@ -13,7 +13,6 @@ MAX_AGE = 120
 
 
 class SetUsersProfileRequest(BaseModel):
-    user_id: int | None = None
     gender: Gender
     birth_date: Date
     height_cm: Decimal = Field(gt=50, lt=300, max_digits=4, decimal_places=1)

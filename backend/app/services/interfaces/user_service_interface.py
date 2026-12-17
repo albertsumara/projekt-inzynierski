@@ -18,6 +18,7 @@ class UserServiceInterface(ABC):
     @abstractmethod
     def list_users_products(
         self,
+        user_id: int,
         params: ListUsersProductsRequest,
         db: Session,
     ) -> ListUsersProductsResponse:
@@ -26,6 +27,7 @@ class UserServiceInterface(ABC):
     @abstractmethod
     def add_users_product(
         self,
+        user_id: int,
         request: AddProductToUserRequest,
         db: Session,
     ):
@@ -34,22 +36,29 @@ class UserServiceInterface(ABC):
     @abstractmethod
     def add_users_meal(
         self,
+        user_id: int,
         request: AddMealToUserRequest,
         db: Session,
     ):
         pass
 
     @abstractmethod
-    def remove_users_product(self, users_product_id: int, db: Session):
+    def remove_users_product(self, user_id: int, users_product_id: int, db: Session):
         pass
 
     @abstractmethod
-    def remove_users_meal(self, request: RemoveUsersMealRequest, db: Session):
+    def remove_users_meal(
+        self,
+        user_id: int,
+        request: RemoveUsersMealRequest,
+        db: Session,
+    ):
         pass
 
     @abstractmethod
     def list_users_meals(
         self,
+        user_id: int,
         request: ListUsersMealsRequest,
         db: Session,
     ) -> ListUsersMealsResponse:

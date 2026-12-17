@@ -1,7 +1,7 @@
 import { apiRequest, ApiError } from "./client";
 
-export async function listUserProducts({ user_id, filters, sort }) {
-  const body = { user_id };
+export async function listUserProducts({ filters, sort } = {}) {
+  const body = {};
   if (filters && Object.keys(filters).length > 0) {
     body.filters = filters;
   }
@@ -15,12 +15,11 @@ export async function listUserProducts({ user_id, filters, sort }) {
 }
 
 export async function addUserProduct({
-  user_id,
   product_id,
   quantity,
   quantity_measurement,
 }) {
-  const body = { user_id, product_id };
+  const body = { product_id };
   if (quantity !== undefined && quantity !== null) {
     body.quantity = quantity;
   }
@@ -41,14 +40,12 @@ export async function removeUserProduct(usersProductId) {
 
 // brak endpointu PATCH - najpierw dodajemy nowy wpis, potem usuwamy stary
 export async function updateUserProductEntry({
-  user_id,
   old_entry_id,
   product_id,
   quantity,
   quantity_measurement,
 }) {
   await addUserProduct({
-    user_id,
     product_id,
     quantity,
     quantity_measurement,
@@ -57,7 +54,6 @@ export async function updateUserProductEntry({
 }
 
 export async function addUserMeal({
-  user_id,
   recipe_id,
   quantity = 1,
   consume_products = false,
@@ -65,7 +61,6 @@ export async function addUserMeal({
   return apiRequest("/user/meal", {
     method: "POST",
     body: {
-      user_id,
       recipe_id,
       quantity,
       consume_products,
@@ -73,9 +68,9 @@ export async function addUserMeal({
   });
 }
 
-export async function listUserMeals(userId, date) {
+export async function listUserMeals(date) {
   return apiRequest("/user/meals", {
-    query: { user_id: userId, date },
+    query: { date },
   });
 }
 
@@ -86,11 +81,9 @@ export async function removeUserMeal(usersMealId, restoreProducts = true) {
   });
 }
 
-export async function getUserProfile(userId) {
+export async function getUserProfile() {
   try {
-    return await apiRequest("/user/profile", {
-      query: { user_id: userId },
-    });
+    return await apiRequest("/user/profile");
   } catch (err) {
     if (err instanceof ApiError && err.status === 404) {
       return null;
@@ -99,11 +92,10 @@ export async function getUserProfile(userId) {
   }
 }
 
-export async function setUserProfile({ user_id, gender, birth_date, height_cm }) {
+export async function setUserProfile({ gender, birth_date, height_cm }) {
   return apiRequest("/user/profile", {
     method: "PUT",
     body: {
-      user_id,
       gender,
       birth_date,
       height_cm,
@@ -111,10 +103,10 @@ export async function setUserProfile({ user_id, gender, birth_date, height_cm })
   });
 }
 
-export async function getUserGoal(userId, date = null) {
+export async function getUserGoal(date = null) {
   try {
     return await apiRequest("/user/goal", {
-      query: { user_id: userId, date },
+      query: { date },
     });
   } catch (err) {
     if (err instanceof ApiError && err.status === 404) {
@@ -125,7 +117,6 @@ export async function getUserGoal(userId, date = null) {
 }
 
 export async function proposeUserGoal({
-  user_id,
   weight_kg,
   activity_level,
   goal_type,
@@ -133,7 +124,6 @@ export async function proposeUserGoal({
   target_date,
 }) {
   const body = {
-    user_id,
     weight_kg,
     activity_level,
     goal_type,
@@ -149,7 +139,6 @@ export async function proposeUserGoal({
 }
 
 export async function setUserGoal({
-  user_id,
   weight_kg,
   activity_level,
   goal_type,
@@ -161,7 +150,6 @@ export async function setUserGoal({
   carbs,
 }) {
   const body = {
-    user_id,
     weight_kg,
     activity_level,
     goal_type,
@@ -180,10 +168,10 @@ export async function setUserGoal({
   });
 }
 
-export async function addUserWeight({ user_id, weight_kg }) {
+export async function addUserWeight({ weight_kg }) {
   return apiRequest("/user/weight", {
     method: "POST",
-    body: { user_id, weight_kg },
+    body: { weight_kg },
   });
 }
 
@@ -200,14 +188,12 @@ export async function removeUserWeight(usersWeightId) {
   });
 }
 
-export async function getUserProgress(userId) {
-  return apiRequest("/user/progress", {
-    query: { user_id: userId },
-  });
+export async function getUserProgress() {
+  return apiRequest("/user/progress");
 }
 
-export async function getUserSummary({ user_id, date_from, date_to }) {
+export async function getUserSummary({ date_from, date_to }) {
   return apiRequest("/user/summary", {
-    query: { user_id, date_from, date_to },
+    query: { date_from, date_to },
   });
 }

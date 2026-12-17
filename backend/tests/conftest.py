@@ -7,7 +7,9 @@ from decimal import Decimal
 from enum import Enum
 
 import pytest
+from app.api.auth_dependencies import get_current_user_id
 from app.api.error_handlers import register_error_handlers
+from app.api.routes.auth_router import AuthRouter
 from app.api.routes.product_router import ProductRouter
 from app.api.routes.recipe_router import RecipeRouter
 from app.api.routes.user_router import UserRouter
@@ -25,7 +27,6 @@ from app.db.models.recipes_products_db import RecipesProductsDb
 from app.db.models.user_db import UserDb
 from app.db.models.users_goals_db import ActivityLevel, GoalType, UsersGoalsDb
 from app.db.models.users_profiles_db import Gender, UsersProfilesDb
-from app.services.auth_service import get_current_user
 from app.services.image_service import ImageService
 from app.services.product_service import ProductService
 from app.utils.dates import utc_today
@@ -37,7 +38,7 @@ from sqlalchemy import create_engine
 from sqlalchemy.engine import URL
 from sqlalchemy.orm import Session, sessionmaker
 
-from tests.helpers import DeterministicImageClassifier
+from tests.helpers import TEST_PASSWORD_HASH, DeterministicImageClassifier
 
 
 class TestDatabaseSetting(str, Enum):
@@ -184,8 +185,7 @@ def db_session(db_connection):
         session.close()
 
 
-@pytest.fixture
-def api_client(db_connection, seeded_user_without_profile):
+def _create_test_app(db_connection) -> FastAPI:
     test_session = sessionmaker(
         bind=db_connection,
         expire_on_commit=False,
@@ -201,6 +201,7 @@ def api_client(db_connection, seeded_user_without_profile):
 
     app = FastAPI()
     register_error_handlers(app)
+    app.include_router(AuthRouter().get_router(), prefix="/api/v1")
     app.include_router(
         ProductRouter(
             ProductService(ImageService(DeterministicImageClassifier()))
@@ -210,7 +211,28 @@ def api_client(db_connection, seeded_user_without_profile):
     app.include_router(RecipeRouter().get_router(), prefix="/api/v1")
     app.include_router(UserRouter().get_router(), prefix="/api/v1")
     app.dependency_overrides[get_db] = override_get_db
-    app.dependency_overrides[get_current_user] = lambda: seeded_user_without_profile
+    return app
+
+
+@pytest.fixture
+def api_client(db_connection, seeded_user_without_profile):
+    """Client already logged in as seeded_user_without_profile."""
+    app = _create_test_app(db_connection)
+    app.dependency_overrides[get_current_user_id] = (
+        lambda: seeded_user_without_profile.id
+    )
+
+    try:
+        with TestClient(app) as client:
+            yield client
+    finally:
+        app.dependency_overrides.clear()
+
+
+@pytest.fixture
+def auth_client(db_connection):
+    """Client with the real token check, for testing authentication itself."""
+    app = _create_test_app(db_connection)
 
     try:
         with TestClient(app) as client:
@@ -260,8 +282,18 @@ def seeded_products(db_session, seeded_product):
 
 
 @pytest.fixture
+def login_as(api_client):
+    """Switches the authenticated user of api_client to the given user id."""
+
+    def switch(user_id: int) -> None:
+        api_client.app.dependency_overrides[get_current_user_id] = lambda: user_id
+
+    return switch
+
+
+@pytest.fixture
 def seeded_user_without_profile(db_session):
-    user = UserDb(name="Test user")
+    user = UserDb(name="TestUser", password_hash=TEST_PASSWORD_HASH)
     db_session.add(user)
     db_session.commit()
     return user
