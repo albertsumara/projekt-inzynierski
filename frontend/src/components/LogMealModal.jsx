@@ -4,10 +4,9 @@ import { CURRENT_USER_ID } from "../config/constants";
 import {
   formatNumber,
   formatRecipeIngredientAmount,
-  getIngredientStatus,
-  translateProduct,
-  translateUnit,
-} from "../utils/translations";
+} from "../utils/formatters";
+import { getIngredientStatus } from "../utils/recipeScoring";
+import { translateProduct, translateUnit } from "../utils/translations";
 import AlertBanner from "./AlertBanner";
 
 const PORTION_PRESETS = [0.5, 1, 1.5, 2];

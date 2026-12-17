@@ -4,13 +4,18 @@ import { getUserGoal, listUserProducts } from "../api/userApi";
 import AlertBanner from "../components/AlertBanner";
 import LoadingState from "../components/LoadingState";
 import LogMealModal from "../components/LogMealModal";
+import RecipeDetailsModal from "../components/RecipeDetailsModal";
 import { CURRENT_USER_ID } from "../config/constants";
+import {
+  formatNumber,
+  formatRecipeIngredientAmount,
+} from "../utils/formatters";
 import {
   buildFridgeAmountMap,
   evaluateRecipeMatch,
-  formatNumber,
-  formatRecipeIngredientAmount,
   getIngredientStatus,
+} from "../utils/recipeScoring";
+import {
   translateDifficulty,
   translateProduct,
   translateUnit,
@@ -586,171 +591,17 @@ export default function RecipesPage({
       )}
 
       {activeDetailsEntry && (
-        <div
-          className="modal-backdrop"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="recipe-details-title"
-          onClick={(e) => {
-            if (e.target === e.currentTarget) setDetailsEntry(null);
+        <RecipeDetailsModal
+          recipeItem={activeDetailsEntry.item}
+          match={activeDetailsEntry.match}
+          fridgeMap={fridgeMap}
+          targetMealKcal={targetMealKcal}
+          onClose={() => setDetailsEntry(null)}
+          onLogMeal={(chosen) => {
+            setDetailsEntry(null);
+            setMealModalItem(chosen);
           }}
-        >
-          <div className="modal-panel" style={{ maxWidth: 640 }}>
-            <div className="row-between" style={{ alignItems: "flex-start" }}>
-              <div className="stack-sm" style={{ gap: 6, flex: 1 }}>
-                <h2 id="recipe-details-title" className="card-title">
-                  {activeDetailsEntry.item.recipe.name}
-                </h2>
-                <div className="row" style={{ gap: 6 }}>
-                  <span className={`badge ${activeDetailsEntry.match.scoreClass}`}>
-                    Dopasowanie: {activeDetailsEntry.match.score}%
-                  </span>
-                  <span className={`badge ${activeDetailsEntry.match.badgeClass}`}>
-                    {activeDetailsEntry.match.badgeText}
-                  </span>
-                  <span className="badge badge-neutral">
-                    ⏱ {activeDetailsEntry.item.recipe.time} min
-                  </span>
-                  <span className="badge badge-blue">
-                    {translateDifficulty(activeDetailsEntry.item.recipe.difficulty)}
-                  </span>
-                  {activeDetailsEntry.item.recipe.is_vegetarian && (
-                    <span className="badge badge-green">Wege</span>
-                  )}
-                  {activeDetailsEntry.item.recipe.is_gluten_free && (
-                    <span className="badge badge-green">Bez glutenu</span>
-                  )}
-                </div>
-              </div>
-              <button
-                type="button"
-                className="btn btn-ghost btn-sm"
-                onClick={() => setDetailsEntry(null)}
-                aria-label="Zamknij szczegóły przepisu"
-              >
-                ✕
-              </button>
-            </div>
-
-            <div className="card-subtle stack-sm" style={{ gap: 6 }}>
-              <div className="row-between small">
-                <strong>Składowe wyniku dopasowania (70/30):</strong>
-                <span className="muted">
-                  Cel na 1 posiłek: {formatNumber(Math.round(targetMealKcal), 0)} kcal
-                </span>
-              </div>
-              <div className="small muted">
-                Składniki:{" "}
-                <strong style={{ color: "var(--text)" }}>
-                  {activeDetailsEntry.match.ingredientsPercent}%
-                </strong>{" "}
-                (70%) · Kalorie:{" "}
-                <strong style={{ color: "var(--text)" }}>
-                  {activeDetailsEntry.match.caloriesPercent}%
-                </strong>{" "}
-                (30%)
-              </div>
-            </div>
-
-            <div className="card-subtle">
-              <div className="grid-4">
-                <div>
-                  <div className="small muted">Kalorie</div>
-                  <strong>
-                    {formatNumber(
-                      activeDetailsEntry.item.recipe_nutrition.calories,
-                      0,
-                    )}{" "}
-                    kcal
-                  </strong>
-                </div>
-                <div>
-                  <div className="small muted">Białko</div>
-                  <strong>
-                    {formatNumber(
-                      activeDetailsEntry.item.recipe_nutrition.protein,
-                      1,
-                    )}{" "}
-                    g
-                  </strong>
-                </div>
-                <div>
-                  <div className="small muted">Węglowodany</div>
-                  <strong>
-                    {formatNumber(
-                      activeDetailsEntry.item.recipe_nutrition.carbs,
-                      1,
-                    )}{" "}
-                    g
-                  </strong>
-                </div>
-                <div>
-                  <div className="small muted">Tłuszcze</div>
-                  <strong>
-                    {formatNumber(
-                      activeDetailsEntry.item.recipe_nutrition.fat,
-                      1,
-                    )}{" "}
-                    g
-                  </strong>
-                </div>
-              </div>
-            </div>
-
-            <div className="stack-sm">
-              <strong className="small">Składniki vs stan spiżarni:</strong>
-              <div className="stack-sm" style={{ gap: 6 }}>
-                {activeDetailsEntry.item.recipe.recipes_products.map((ing) => {
-                  const check = getIngredientStatus(ing, fridgeMap, 1);
-                  return (
-                    <div key={ing.product_id} className="row-between small">
-                      <span className="row" style={{ gap: 8 }}>
-                        <span className={`status-dot ${check.status}`} />
-                        <span>{translateProduct(ing.product_name)}</span>
-                      </span>
-                      <span className="muted">
-                        potrzeba {formatRecipeIngredientAmount(ing, 1)} · masz{" "}
-                        <strong style={{ color: "var(--text)" }}>
-                          {formatNumber(check.have, 1)}{" "}
-                          {translateUnit(ing.measurement)}
-                        </strong>
-                      </span>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-
-            <div className="stack-sm">
-              <strong className="small">Sposób przygotowania:</strong>
-              <p className="small muted" style={{ lineHeight: 1.6 }}>
-                {activeDetailsEntry.item.recipe.instruction ||
-                  "Brak opisu przygotowania."}
-              </p>
-            </div>
-
-            <div className="row" style={{ justifyContent: "flex-end" }}>
-              <button
-                type="button"
-                className="btn btn-secondary"
-                onClick={() => setDetailsEntry(null)}
-              >
-                Zamknij
-              </button>
-              <button
-                type="button"
-                className="btn btn-primary"
-                onClick={() => {
-                  const chosen = activeDetailsEntry.item;
-                  setDetailsEntry(null);
-                  setMealModalItem(chosen);
-                }}
-              >
-                🍽️ Zarejestruj posiłek
-              </button>
-            </div>
-          </div>
-        </div>
+        />
       )}
 
       {mealModalItem && (

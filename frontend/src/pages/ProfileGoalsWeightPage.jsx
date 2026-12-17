@@ -17,9 +17,11 @@ import { CURRENT_USER_ID } from "../config/constants";
 import {
   calculateAgeUtc,
   formatDatePl,
-  formatNumber,
   getUtcToday,
   shiftIsoDate,
+} from "../utils/dates";
+import { formatNumber } from "../utils/formatters";
+import {
   translateActivityLevel,
   translateGender,
   translateGoalType,

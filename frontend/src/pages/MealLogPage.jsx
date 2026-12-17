@@ -13,17 +13,18 @@ import MacroProgressBar from "../components/MacroProgressBar";
 import MealSplitPanel from "../components/MealSplitPanel";
 import { CURRENT_USER_ID } from "../config/constants";
 import {
-  buildFridgeAmountMap,
-  evaluateRecipeMatch,
   formatDatePl,
-  formatNumber,
   formatTimeFromIso,
-  getIngredientStatus,
   getUtcToday,
   shiftIsoDate,
-  translateProduct,
-  translateUnit,
-} from "../utils/translations";
+} from "../utils/dates";
+import { formatNumber } from "../utils/formatters";
+import {
+  buildFridgeAmountMap,
+  evaluateRecipeMatch,
+  getIngredientStatus,
+} from "../utils/recipeScoring";
+import { translateProduct, translateUnit } from "../utils/translations";
 
 export default function MealLogPage({
   hasGoal,
