@@ -12,7 +12,7 @@ import RecipesPage from "./pages/RecipesPage";
 
 export default function App() {
   const [user, setUser] = useState(null);
-  const [authLoading, setAuthLoading] = useState(true);
+  const [authLoading, setAuthLoading] = useState(() => Boolean(getAuthToken()));
   const [activeTab, setActiveTab] = useState("summary");
   const [hasGoal, setHasGoal] = useState(null);
   const [mealsPerDay, setMealsPerDay] = useState(4);
@@ -20,7 +20,6 @@ export default function App() {
   useEffect(() => {
     const token = getAuthToken();
     if (!token) {
-      setAuthLoading(false);
       return;
     }
 
@@ -35,7 +34,6 @@ export default function App() {
 
   useEffect(() => {
     if (!user) {
-      setHasGoal(null);
       return;
     }
 

@@ -14,9 +14,8 @@ import {
   CURRENT_USER_ID,
   MAX_IMAGE_SIZE_BYTES,
 } from "../config/constants";
+import { formatFridgeAmount, formatNumber } from "../utils/formatters";
 import {
-  formatFridgeAmount,
-  formatNumber,
   getUnitForMeasurementType,
   translateMeasurementType,
   translateProduct,

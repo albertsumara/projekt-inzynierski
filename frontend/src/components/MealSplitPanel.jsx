@@ -1,4 +1,4 @@
-import { formatNumber } from "../utils/translations";
+import { formatNumber } from "../utils/formatters";
 
 const MEAL_COUNT_OPTIONS = [
   { value: 3, label: "3 posiłki" },

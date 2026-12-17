@@ -1,16 +1,52 @@
-# React + Vite
+# FitSpiżarnia – Frontend
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Aplikacja webowa zbudowana w React i Vite do zarządzania spiżarnią, rejestrowania posiłków, śledzenia celów żywieniowych oraz wyszukiwania przepisów.
 
-Currently, two official plugins are available:
+## Wymagania i instalacja
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+```bash
+cd frontend
+npm install
+```
 
-## React Compiler
+## Struktura katalogów
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+```text
+frontend/
+├── public/                 # Statyczne zasoby serwowane bezpośrednio (np. favicon)
+├── src/
+│   ├── api/                # Klient HTTP i funkcje komunikacji z backendem (/api/v1)
+│   ├── components/         # Wielokrotnego użytku komponenty UI (wykresy, modale, nawigacja)
+│   ├── config/             # Stałe aplikacji i konfiguracja (np. adres API, limity plików)
+│   ├── pages/              # Widoki głównych zakładek aplikacji oraz ekran logowania
+│   ├── translations/       # Słowniki tłumaczeń (pl.json)
+│   ├── utils/              # Funkcje pomocnicze i testy jednostkowe:
+│   │   ├── dates.js        # Operacje na datach UTC i formatowanie dat w języku polskim
+│   │   ├── formatters.js   # Formatowanie liczb, ilości składników oraz kolorów pasków
+│   │   ├── recipeScoring.js# Mapowanie spiżarni i punktowanie dopasowania przepisów (70/30)
+│   │   └── translations.js # Tłumaczenia i mapowania etykiet oraz jednostek
+│   ├── App.jsx             # Główny komponent aplikacji i przełączanie widoków
+│   ├── index.css           # Globalne style aplikacji
+│   └── main.jsx            # Punkt wejścia React
+├── eslint.config.js        # Konfiguracja ESLint
+├── index.html              # Szablon HTML
+├── package.json            # Zależności i skrypty npm
+└── vite.config.js          # Konfiguracja Vite
+```
 
-## Expanding the ESLint configuration
+## Zmienne środowiskowe
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+Konfigurację można nadpisać w pliku `frontend/.env`:
+
+| Zmienna | Domyślna wartość | Opis |
+| --- | --- | --- |
+| `VITE_API_URL` | `http://127.0.0.1:8000` | Bazowy adres backendu FastAPI (bez końcowego ukośnika). |
+
+## Komendy
+
+Uruchamiane z katalogu `frontend/` (lub z katalogu głównego repozytorium z flagą `--prefix frontend`):
+
+- `npm run dev` – uruchamia lokalny serwer deweloperski Vite z HMR.
+- `npm run build` – buduje wersję produkcyjną aplikacji do katalogu `dist/`.
+- `npm run lint` – sprawdza kod za pomocą ESLint.
+- `npm run test` – uruchamia testy jednostkowe (Vitest) w trybie jednorazowym.

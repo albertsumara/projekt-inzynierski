@@ -1,4 +1,4 @@
-import { formatNumber, getBarColor } from "../utils/translations";
+import { formatNumber, getBarColor } from "../utils/formatters";
 
 const STATUS_LABEL = {
   blue: "Poniżej celu",

@@ -1,10 +1,7 @@
 import { useState } from "react";
-import {
-  formatDatePl,
-  formatNumber,
-  formatShortDatePl,
-  translateGoalType,
-} from "../utils/translations";
+import { formatDatePl, formatShortDatePl } from "../utils/dates";
+import { formatNumber } from "../utils/formatters";
+import { translateGoalType } from "../utils/translations";
 
 export default function WeightChart({ weights = [], goals = [] }) {
   const [hoveredIdx, setHoveredIdx] = useState(null);
